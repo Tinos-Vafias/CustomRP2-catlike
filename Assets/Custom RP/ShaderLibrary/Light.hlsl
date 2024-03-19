@@ -11,12 +11,14 @@ CBUFFER_START(_CustomLight)
 	float4 _DirectionalLightShadowData[MAX_DIRECTIONAL_LIGHT_COUNT];
 
 	int _OtherLightCount;
-	float4 _OtherLightColors[MAX_OTHER_LIGHT_COUNT];
-	float4 _OtherLightPositions[MAX_OTHER_LIGHT_COUNT];
-	float4 _OtherLightDirectionsAndMasks[MAX_OTHER_LIGHT_COUNT];
-	float4 _OtherLightSpotAngles[MAX_OTHER_LIGHT_COUNT];
-	float4 _OtherLightShadowData[MAX_OTHER_LIGHT_COUNT];
 CBUFFER_END
+
+struct OtherLightData
+{
+	float4 color, position, directionAndMask, spotAngle, shadowData;
+};
+
+StructuredBuffer<OtherLightData> _OtherLightData;
 
 struct Light
 {
@@ -63,13 +65,13 @@ int GetOtherLightCount()
 	return _OtherLightCount;
 }
 
-OtherShadowData GetOtherShadowData(int lightIndex)
+OtherShadowData GetOtherShadowData(float4 shadowData, int lightIndex)
 {
 	OtherShadowData data;
-	data.strength = _OtherLightShadowData[lightIndex].x;
-	data.tileIndex = _OtherLightShadowData[lightIndex].y;
-	data.shadowMaskChannel = _OtherLightShadowData[lightIndex].w;
-	data.isPoint = _OtherLightShadowData[lightIndex].z == 1.0;
+	data.strength = shadowData.x;
+	data.tileIndex = shadowData.y;
+	data.shadowMaskChannel = shadowData.w;
+	data.isPoint = shadowData.z == 1.0;
 	data.lightPositionWS = 0.0;
 	data.lightDirectionWS = 0.0;
 	data.spotDirectionWS = 0.0;
@@ -78,21 +80,23 @@ OtherShadowData GetOtherShadowData(int lightIndex)
 
 Light GetOtherLight(int index, Surface surfaceWS, ShadowData shadowData)
 {
+	OtherLightData data = _OtherLightData[index];
 	Light light;
-	light.color = _OtherLightColors[index].rgb;
-	float3 position = _OtherLightPositions[index].xyz;
+	light.color = data.color.rgb;
+	float3 position = data.position.xyz;
 	float3 ray = position - surfaceWS.position;
 	light.direction = normalize(ray);
 	float distanceSqr = max(dot(ray, ray), 0.00001);
 	float rangeAttenuation = Square(
-		saturate(1.0 - Square(distanceSqr * _OtherLightPositions[index].w)));
-	float4 spotAngles = _OtherLightSpotAngles[index];
-	float3 spotDirection = _OtherLightDirectionsAndMasks[index].xyz;
-	light.renderingLayerMask = asuint(_OtherLightDirectionsAndMasks[index].w);
+		saturate(1.0 - Square(distanceSqr * data.position.w)));
+	float4 spotAngles = data.spotAngle;
+	float3 spotDirection = data.directionAndMask.xyz;
+	light.renderingLayerMask = asuint(data.directionAndMask.w);
 	float spotAttenuation = Square(
 		saturate(dot(spotDirection, light.direction) *
 		spotAngles.x + spotAngles.y));
-	OtherShadowData otherShadowData = GetOtherShadowData(index);
+	OtherShadowData otherShadowData = GetOtherShadowData(
+		data.shadowData, index);
 	otherShadowData.lightPositionWS = position;
 	otherShadowData.lightDirectionWS = light.direction;
 	otherShadowData.spotDirectionWS = spotDirection;

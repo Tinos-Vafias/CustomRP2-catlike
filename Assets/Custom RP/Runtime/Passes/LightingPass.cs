@@ -27,19 +27,20 @@ public class LightingPass
 
 	static readonly int
 		otherLightCountId = Shader.PropertyToID("_OtherLightCount"),
-		otherLightColorsId = Shader.PropertyToID("_OtherLightColors"),
-		otherLightPositionsId = Shader.PropertyToID("_OtherLightPositions"),
-		otherLightDirectionsAndMasksId =
-			Shader.PropertyToID("_OtherLightDirectionsAndMasks"),
-		otherLightSpotAnglesId = Shader.PropertyToID("_OtherLightSpotAngles"),
-		otherLightShadowDataId = Shader.PropertyToID("_OtherLightShadowData");
+		otherLightDataId = Shader.PropertyToID("_OtherLightData");
 
-	static readonly Vector4[]
-		otherLightColors = new Vector4[maxOtherLightCount],
-		otherLightPositions = new Vector4[maxOtherLightCount],
-		otherLightDirectionsAndMasks = new Vector4[maxOtherLightCount],
-		otherLightSpotAngles = new Vector4[maxOtherLightCount],
-		otherLightShadowData = new Vector4[maxOtherLightCount];
+
+	struct OtherLightData
+	{
+		public const int stride = 4 * 4 * 5;
+
+		public Vector4 color, position, directionAndMask, spotAngle, shadowData;
+	}
+
+	static readonly OtherLightData[] otherLightData =
+		new OtherLightData[maxOtherLightCount];
+	
+	ComputeBufferHandle otherLightDataBuffer;
 
 	CullingResults cullingResults;
 
@@ -49,7 +50,7 @@ public class LightingPass
 
 	bool useLightsPerObject;
 
-	public void Setup(
+	void Setup(
 		CullingResults cullingResults, ShadowSettings shadowSettings,
 		bool useLightsPerObject, int renderingLayerMask)
 	{
@@ -134,15 +135,9 @@ public class LightingPass
 		buffer.SetGlobalInt(otherLightCountId, otherLightCount);
 		if (otherLightCount > 0)
 		{
-			buffer.SetGlobalVectorArray(otherLightColorsId, otherLightColors);
-			buffer.SetGlobalVectorArray(
-				otherLightPositionsId, otherLightPositions);
-			buffer.SetGlobalVectorArray(
-				otherLightDirectionsAndMasksId, otherLightDirectionsAndMasks);
-			buffer.SetGlobalVectorArray(
-				otherLightSpotAnglesId, otherLightSpotAngles);
-			buffer.SetGlobalVectorArray(
-				otherLightShadowDataId, otherLightShadowData);
+			buffer.SetBufferData(
+				otherLightDataBuffer, otherLightData, 0, 0, otherLightCount);
+			buffer.SetGlobalBuffer(otherLightDataId, otherLightDataBuffer);
 		}
 
 		shadows.Render(context);
@@ -164,43 +159,41 @@ public class LightingPass
 	void SetupPointLight(
 		int index, int visibleIndex, ref VisibleLight visibleLight, Light light)
 	{
-		otherLightColors[index] = visibleLight.finalColor;
-		Vector4 position = visibleLight.localToWorldMatrix.GetColumn(3);
-		position.w =
+		OtherLightData data;
+		data.color = visibleLight.finalColor;
+		data.position = visibleLight.localToWorldMatrix.GetColumn(3);
+		data.position.w =
 			1f / Mathf.Max(visibleLight.range * visibleLight.range, 0.00001f);
-		otherLightPositions[index] = position;
-		otherLightSpotAngles[index] = new Vector4(0f, 1f);
-		Vector4 dirAndmask = Vector4.zero;
-		dirAndmask.w = light.renderingLayerMask.ReinterpretAsFloat();
-		otherLightDirectionsAndMasks[index] = dirAndmask;
-		otherLightShadowData[index] = shadows.ReserveOtherShadows(
-			light, visibleIndex);
+		data.spotAngle = new Vector4(0f, 1f);
+		data.directionAndMask = Vector4.zero;
+		data.directionAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
+		data.shadowData = shadows.ReserveOtherShadows(light, visibleIndex);
+		otherLightData[index] = data;
 	}
 
 	void SetupSpotLight(
 		int index, int visibleIndex, ref VisibleLight visibleLight, Light light)
 	{
-		otherLightColors[index] = visibleLight.finalColor;
-		Vector4 position = visibleLight.localToWorldMatrix.GetColumn(3);
-		position.w =
+		OtherLightData data;
+		data.color = visibleLight.finalColor;
+		data.position = visibleLight.localToWorldMatrix.GetColumn(3);
+		data.position.w =
 			1f / Mathf.Max(visibleLight.range * visibleLight.range, 0.00001f);
-		otherLightPositions[index] = position;
-		Vector4 dirAndMask = -visibleLight.localToWorldMatrix.GetColumn(2);
-		dirAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
-		otherLightDirectionsAndMasks[index] = dirAndMask;
+		data.directionAndMask = -visibleLight.localToWorldMatrix.GetColumn(2);
+		data.directionAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
 
 		float innerCos = Mathf.Cos(Mathf.Deg2Rad * 0.5f * light.innerSpotAngle);
 		float outerCos = Mathf.Cos(
 			Mathf.Deg2Rad * 0.5f * visibleLight.spotAngle);
 		float angleRangeInv = 1f / Mathf.Max(innerCos - outerCos, 0.001f);
-		otherLightSpotAngles[index] = new Vector4(
+		data.spotAngle = new Vector4(
 			angleRangeInv, -outerCos * angleRangeInv
 		);
-		otherLightShadowData[index] = shadows.ReserveOtherShadows(
-			light, visibleIndex);
+		data.shadowData = shadows.ReserveOtherShadows(light, visibleIndex);
+		otherLightData[index] = data;
 	}
 
-	public static ShadowTextures Record(
+	public static LightData Record(
 		RenderGraph renderGraph,
 		CullingResults cullingResults, ShadowSettings shadowSettings,
 		bool useLightsPerObject, int renderingLayerMask)
@@ -209,9 +202,18 @@ public class LightingPass
 			sampler.name, out LightingPass pass, sampler);
 		pass.Setup(cullingResults, shadowSettings,
 			useLightsPerObject, renderingLayerMask);
+		pass.otherLightDataBuffer = builder.WriteComputeBuffer(
+			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+			{
+				name = "Other Light Data",
+				count = maxOtherLightCount,
+				stride = OtherLightData.stride
+			}));
 		builder.SetRenderFunc<LightingPass>(
 			static (pass, context) => pass.Render(context));
 		builder.AllowPassCulling(false);
-		return pass.shadows.GetRenderTextures(renderGraph, builder);
+		return new LightData(
+			pass.otherLightDataBuffer,
+			pass.shadows.GetRenderTextures(renderGraph, builder));
 	}
 }
