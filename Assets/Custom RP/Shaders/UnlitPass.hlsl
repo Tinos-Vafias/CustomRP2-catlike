@@ -1,7 +1,8 @@
 ﻿#ifndef CUSTOM_UNLIT_PASS_INCLUDED
 #define CUSTOM_UNLIT_PASS_INCLUDED
 
-struct Attributes {
+struct Attributes
+{
 	float3 positionOS : POSITION;
 	float4 color : COLOR;
 	#if defined(_FLIPBOOK_BLENDING)
@@ -13,7 +14,8 @@ struct Attributes {
 	UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
-struct Varyings {
+struct Varyings
+{
 	float4 positionCS_SS : SV_POSITION;
 	#if defined(_VERTEX_COLORS)
 		float4 color : VAR_COLOR;
@@ -25,7 +27,8 @@ struct Varyings {
 	UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
-Varyings UnlitPassVertex (Attributes input) {
+Varyings UnlitPassVertex(Attributes input)
+{
 	Varyings output;
 	UNITY_SETUP_INSTANCE_ID(input);
 	UNITY_TRANSFER_INSTANCE_ID(input, output);
@@ -42,7 +45,8 @@ Varyings UnlitPassVertex (Attributes input) {
 	return output;
 }
 
-float4 UnlitPassFragment (Varyings input) : SV_TARGET {
+float4 UnlitPassFragment(Varyings input) : SV_TARGET
+{
 	UNITY_SETUP_INSTANCE_ID(input);
 	InputConfig config = GetInputConfig(input.positionCS_SS, input.baseUV);
 	

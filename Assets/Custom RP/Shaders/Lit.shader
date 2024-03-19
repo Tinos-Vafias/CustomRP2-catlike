@@ -1,6 +1,7 @@
-﻿Shader "Custom RP/Lit" {
-	
-	Properties {
+﻿Shader "Custom RP/Lit"
+{	
+	Properties
+	{
 		_BaseMap("Texture", 2D) = "white" {}
 		_BaseColor("Color", Color) = (0.5, 0.5, 0.5, 1.0)
 		_Cutoff ("Alpha Cutoff", Range(0.0, 1.0)) = 0.5
@@ -39,14 +40,17 @@
 		[HideInInspector] _Color("Color for Lightmap", Color) = (0.5, 0.5, 0.5, 1.0)
 	}
 	
-	SubShader {
+	SubShader
+	{
 		HLSLINCLUDE
 		#include "../ShaderLibrary/Common.hlsl"
 		#include "LitInput.hlsl"
 		ENDHLSL
 
-		Pass {
-			Tags {
+		Pass
+		{
+			Tags
+			{
 				"LightMode" = "CustomLit"
 			}
 
@@ -75,8 +79,10 @@
 			ENDHLSL
 		}
 
-		Pass {
-			Tags {
+		Pass
+		{
+			Tags
+			{
 				"LightMode" = "ShadowCaster"
 			}
 
@@ -93,8 +99,10 @@
 			ENDHLSL
 		}
 
-		Pass {
-			Tags {
+		Pass
+		{
+			Tags
+			{
 				"LightMode" = "Meta"
 			}
 

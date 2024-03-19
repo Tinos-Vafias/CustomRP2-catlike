@@ -10,18 +10,21 @@ bool4 unity_MetaFragmentControl;
 float unity_OneOverOutputBoost;
 float unity_MaxOutputValue;
 
-struct Attributes {
+struct Attributes
+{
 	float3 positionOS : POSITION;
 	float2 baseUV : TEXCOORD0;
 	float2 lightMapUV : TEXCOORD1;
 };
 
-struct Varyings {
+struct Varyings
+{
 	float4 positionCS_SS : SV_POSITION;
 	float2 baseUV : VAR_BASE_UV;
 };
 
-Varyings MetaPassVertex (Attributes input) {
+Varyings MetaPassVertex(Attributes input)
+{
 	Varyings output;
 	input.positionOS.xy =
 		input.lightMapUV * unity_LightmapST.xy + unity_LightmapST.zw;
@@ -31,7 +34,8 @@ Varyings MetaPassVertex (Attributes input) {
 	return output;
 }
 
-float4 MetaPassFragment (Varyings input) : SV_TARGET {
+float4 MetaPassFragment(Varyings input) : SV_TARGET
+{
 	InputConfig config = GetInputConfig(input.positionCS_SS, input.baseUV);
 	float4 base = GetBase(config);
 	Surface surface;
@@ -41,15 +45,16 @@ float4 MetaPassFragment (Varyings input) : SV_TARGET {
 	surface.smoothness = GetSmoothness(config);
 	BRDF brdf = GetBRDF(surface);
 	float4 meta = 0.0;
-	if (unity_MetaFragmentControl.x) {
+	if (unity_MetaFragmentControl.x)
+	{
 		meta = float4(brdf.diffuse, 1.0);
 		meta.rgb += brdf.specular * brdf.roughness * 0.5;
 		meta.rgb = min(
-			PositivePow(meta.rgb, unity_OneOverOutputBoost), unity_MaxOutputValue
-		);
+			PositivePow(meta.rgb, unity_OneOverOutputBoost),
+			unity_MaxOutputValue);
 	}
-	else if (unity_MetaFragmentControl.y) {
-
+	else if (unity_MetaFragmentControl.y)
+	{
 		meta = float4(GetEmission(config), 1.0);
 	}
 	return meta;

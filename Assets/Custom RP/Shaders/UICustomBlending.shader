@@ -1,5 +1,7 @@
-﻿Shader "Custom RP/UI Custom Blending" {
-	Properties {
+﻿Shader "Custom RP/UI Custom Blending"
+{
+	Properties
+	{
 		[PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
 		_Color ("Tint", Color) = (1,1,1,1)
 		_StencilComp ("Stencil Comparison", Float) = 8
@@ -13,8 +15,10 @@
 		[Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
 	}
 
-	SubShader {
-		Tags {
+	SubShader
+	{
+		Tags
+		{
 			"Queue" = "Transparent"
 			"IgnoreProjector" = "True"
 			"RenderType" = "Transparent"
@@ -22,7 +26,8 @@
 			"CanUseSpriteAtlas" = "True"
 		}
 
-		Stencil {
+		Stencil
+		{
 			Ref [_Stencil]
 			Comp [_StencilComp]
 			Pass [_StencilOp]
@@ -36,7 +41,8 @@
 		ZWrite Off
 		ZTest [unity_GUIZTestMode]
 
-		Pass {
+		Pass
+		{
 			Name "Default"
 			
 			CGPROGRAM
@@ -50,14 +56,16 @@
 			#pragma multi_compile_local _ UNITY_UI_CLIP_RECT
 			#pragma multi_compile_local _ UNITY_UI_ALPHACLIP
 
-			struct Attributes {
+			struct Attributes
+			{
 				float4 positionOS : POSITION;
 				float4 color : COLOR;
 				float2 baseUV : TEXCOORD0;
 				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 
-			struct Varyings {
+			struct Varyings
+			{
 				float4 positionCS : SV_POSITION;
 				float2 positionUI : VAR_POSITION;
 				float2 baseUV : VAR_BASE_UV;
@@ -71,7 +79,8 @@
 			float4 _TextureSampleAdd;
 			float4 _ClipRect;
 
-			Varyings UIPassVertex (Attributes input) {
+			Varyings UIPassVertex(Attributes input)
+			{
 				Varyings output;
 				UNITY_SETUP_INSTANCE_ID(input);
 				UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
@@ -82,9 +91,11 @@
 				return output;
 			}
 
-			float4 UIPassFragment (Varyings input) : SV_Target {
+			float4 UIPassFragment(Varyings input) : SV_Target
+			{
 				float4 color =
-					(tex2D(_MainTex, input.baseUV) + _TextureSampleAdd) * input.color;
+					(tex2D(_MainTex, input.baseUV) + _TextureSampleAdd) *
+					input.color;
 				#if defined(UNITY_UI_CLIP_RECT)
 					color.a *= UnityGet2DClipping(input.positionUI, _ClipRect);
 				#endif

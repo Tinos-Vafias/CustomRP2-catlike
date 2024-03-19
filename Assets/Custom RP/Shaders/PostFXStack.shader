@@ -1,6 +1,7 @@
-﻿Shader "Hidden/Custom RP/Post FX Stack" {
-	
-	SubShader {
+﻿Shader "Hidden/Custom RP/Post FX Stack"
+{	
+	SubShader
+	{
 		Cull Off
 		ZTest Always
 		ZWrite Off
@@ -10,7 +11,8 @@
 		#include "PostFXStackPasses.hlsl"
 		ENDHLSL
 		
-		Pass {
+		Pass
+		{
 			Name "Bloom Add"
 			
 			HLSLPROGRAM
@@ -20,7 +22,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Bloom Horizontal"
 			
 			HLSLPROGRAM
@@ -30,7 +33,8 @@
 			ENDHLSL
 		}
 
-		Pass {
+		Pass
+		{
 			Name "Bloom Prefilter"
 			
 			HLSLPROGRAM
@@ -40,7 +44,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Bloom Prefilter Fireflies"
 			
 			HLSLPROGRAM
@@ -50,7 +55,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Bloom Scatter"
 			
 			HLSLPROGRAM
@@ -60,7 +66,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Bloom Scatter Final"
 			
 			HLSLPROGRAM
@@ -70,7 +77,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Bloom Vertical"
 			
 			HLSLPROGRAM
@@ -80,7 +88,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Copy"
 			
 			HLSLPROGRAM
@@ -90,7 +99,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Color Grading None"
 			
 			HLSLPROGRAM
@@ -100,7 +110,8 @@
 			ENDHLSL
 		}
 
-		Pass {
+		Pass
+		{
 			Name "Color Grading ACES"
 			
 			HLSLPROGRAM
@@ -110,7 +121,8 @@
 			ENDHLSL
 		}
 
-		Pass {
+		Pass
+		{
 			Name "Color Grading Neutral"
 			
 			HLSLPROGRAM
@@ -120,7 +132,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Color Grading Reinhard"
 			
 			HLSLPROGRAM
@@ -130,7 +143,8 @@
 			ENDHLSL
 		}
 
-		Pass {
+		Pass
+		{
 			Name "Apply Color Grading"
 
 			Blend [_FinalSrcBlend] [_FinalDstBlend]
@@ -142,7 +156,8 @@
 			ENDHLSL
 		}
 
-		Pass {
+		Pass
+		{
 			Name "Apply Color Grading With Luma"
 
 			HLSLPROGRAM
@@ -152,7 +167,8 @@
 			ENDHLSL
 		}
 
-		Pass {
+		Pass
+		{
 			Name "Final Rescale"
 
 			Blend [_FinalSrcBlend] [_FinalDstBlend]
@@ -164,7 +180,8 @@
 			ENDHLSL
 		}
 
-		Pass {
+		Pass
+		{
 			Name "FXAA"
 
 			Blend [_FinalSrcBlend] [_FinalDstBlend]
@@ -178,7 +195,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "FXAA With Luma"
 
 			Blend [_FinalSrcBlend] [_FinalDstBlend]

@@ -3,7 +3,8 @@
 
 float4 _FXAAConfig;
 
-float GetLuma (float2 uv, float uOffset = 0.0, float vOffset = 0.0) {
+float GetLuma(float2 uv, float uOffset = 0.0, float vOffset = 0.0)
+{
 	uv += float2(uOffset, vOffset) * GetSourceTexelSize().xy;
 	#if defined(FXAA_ALPHA_CONTAINS_LUMA)
 		return GetSource(uv).a;
@@ -12,12 +13,14 @@ float GetLuma (float2 uv, float uOffset = 0.0, float vOffset = 0.0) {
 	#endif
 }
 
-struct LumaNeighborhood {
+struct LumaNeighborhood
+{
 	float m, n, e, s, w, ne, se, sw, nw;
 	float highest, lowest, range;
 };
 
-LumaNeighborhood GetLumaNeighborhood (float2 uv) {
+LumaNeighborhood GetLumaNeighborhood(float2 uv)
+{
 	LumaNeighborhood luma;
 	luma.m = GetLuma(uv);
 	luma.n = GetLuma(uv, 0.0, 1.0);
@@ -35,7 +38,8 @@ LumaNeighborhood GetLumaNeighborhood (float2 uv) {
 	return luma;
 }
 
-bool IsHorizontalEdge (LumaNeighborhood luma) {
+bool IsHorizontalEdge(LumaNeighborhood luma)
+{
 	float horizontal =
 		2.0 * abs(luma.n + luma.s - 2.0 * luma.m) +
 		abs(luma.ne + luma.se - 2.0 * luma.e) +
@@ -47,22 +51,26 @@ bool IsHorizontalEdge (LumaNeighborhood luma) {
 	return horizontal >= vertical;
 }
 
-struct FXAAEdge {
+struct FXAAEdge
+{
 	bool isHorizontal;
 	float pixelStep;
 	float lumaGradient, otherLuma;
 };
 
-FXAAEdge GetFXAAEdge (LumaNeighborhood luma) {
+FXAAEdge GetFXAAEdge(LumaNeighborhood luma)
+{
 	FXAAEdge edge;
 	edge.isHorizontal = IsHorizontalEdge(luma);
 	float lumaP, lumaN;
-	if (edge.isHorizontal) {
+	if (edge.isHorizontal)
+	{
 		edge.pixelStep = GetSourceTexelSize().y;
 		lumaP = luma.n;
 		lumaN = luma.s;
 	}
-	else {
+	else
+	{
 		edge.pixelStep = GetSourceTexelSize().x;
 		lumaP = luma.e;
 		lumaN = luma.w;
@@ -70,12 +78,14 @@ FXAAEdge GetFXAAEdge (LumaNeighborhood luma) {
 	float gradientP = abs(lumaP - luma.m);
 	float gradientN = abs(lumaN - luma.m);
 
-	if (gradientP < gradientN) {
+	if (gradientP < gradientN)
+	{
 		edge.pixelStep = -edge.pixelStep;
 		edge.lumaGradient = gradientN;
 		edge.otherLuma = lumaN;
 	}
-	else {
+	else
+	{
 		edge.lumaGradient = gradientP;
 		edge.otherLuma = lumaP;
 	}
@@ -83,11 +93,13 @@ FXAAEdge GetFXAAEdge (LumaNeighborhood luma) {
 	return edge;
 }
 
-bool CanSkipFXAA (LumaNeighborhood luma) {
+bool CanSkipFXAA(LumaNeighborhood luma)
+{
 	return luma.range < max(_FXAAConfig.x, _FXAAConfig.y * luma.highest);
 }
 
-float GetSubpixelBlendFactor (LumaNeighborhood luma) {
+float GetSubpixelBlendFactor(LumaNeighborhood luma)
+{
 	float filter = 2.0 * (luma.n + luma.e + luma.s + luma.w);
 	filter += luma.ne + luma.nw + luma.se + luma.sw;
 	filter *= 1.0 / 12.0;
@@ -113,14 +125,17 @@ float GetSubpixelBlendFactor (LumaNeighborhood luma) {
 
 static const float edgeStepSizes[EXTRA_EDGE_STEPS] = { EDGE_STEP_SIZES };
 
-float GetEdgeBlendFactor (LumaNeighborhood luma, FXAAEdge edge, float2 uv) {
+float GetEdgeBlendFactor(LumaNeighborhood luma, FXAAEdge edge, float2 uv)
+{
 	float2 edgeUV = uv;
 	float2 uvStep = 0.0;
-	if (edge.isHorizontal) {
+	if (edge.isHorizontal)
+	{
 		edgeUV.y += 0.5 * edge.pixelStep;
 		uvStep.x = GetSourceTexelSize().x;
 	}
-	else {
+	else
+	{
 		edgeUV.x += 0.5 * edge.pixelStep;
 		uvStep.y = GetSourceTexelSize().y;
 	}
@@ -134,12 +149,14 @@ float GetEdgeBlendFactor (LumaNeighborhood luma, FXAAEdge edge, float2 uv) {
 
 	int i;
 	UNITY_UNROLL
-	for (i = 0; i < EXTRA_EDGE_STEPS && !atEndP; i++) {
+	for (i = 0; i < EXTRA_EDGE_STEPS && !atEndP; i++)
+	{
 		uvP += uvStep * edgeStepSizes[i];
 		lumaDeltaP = GetLuma(uvP) - edgeLuma;
 		atEndP = abs(lumaDeltaP) >= gradientThreshold;
 	}
-	if (!atEndP) {
+	if (!atEndP)
+	{
 		uvP += uvStep * LAST_EDGE_STEP_GUESS;
 	}
 
@@ -148,60 +165,72 @@ float GetEdgeBlendFactor (LumaNeighborhood luma, FXAAEdge edge, float2 uv) {
 	bool atEndN = abs(lumaDeltaN) >= gradientThreshold;
 
 	UNITY_UNROLL
-	for (i = 0; i < EXTRA_EDGE_STEPS && !atEndN; i++) {
+	for (i = 0; i < EXTRA_EDGE_STEPS && !atEndN; i++)
+	{
 		uvN -= uvStep * edgeStepSizes[i];
 		lumaDeltaN = GetLuma(uvN) - edgeLuma;
 		atEndN = abs(lumaDeltaN) >= gradientThreshold;
 	}
-	if (!atEndN) {
+	if (!atEndN)
+	{
 		uvN -= uvStep * LAST_EDGE_STEP_GUESS;
 	}
 
 	float distanceToEndP, distanceToEndN;
-	if (edge.isHorizontal) {
+	if (edge.isHorizontal)
+	{
 		distanceToEndP = uvP.x - uv.x;
 		distanceToEndN = uv.x - uvN.x;
 	}
-	else {
+	else
+	{
 		distanceToEndP = uvP.y - uv.y;
 		distanceToEndN = uv.y - uvN.y;
 	}
 
 	float distanceToNearestEnd;
 	bool deltaSign;
-	if (distanceToEndP <= distanceToEndN) {
+	if (distanceToEndP <= distanceToEndN)
+	{
 		distanceToNearestEnd = distanceToEndP;
 		deltaSign = lumaDeltaP >= 0;
 	}
-	else {
+	else
+	{
 		distanceToNearestEnd = distanceToEndN;
 		deltaSign = lumaDeltaN >= 0;
 	}
 
-	if (deltaSign == (luma.m - edgeLuma >= 0)) {
+	if (deltaSign == (luma.m - edgeLuma >= 0))
+	{
 		return 0.0;
 	}
-	else {
+	else
+	{
 		return 0.5 - distanceToNearestEnd / (distanceToEndP + distanceToEndN);
 	}
 }
 
-float4 FXAAPassFragment (Varyings input) : SV_TARGET {
+float4 FXAAPassFragment(Varyings input) : SV_TARGET
+{
 	LumaNeighborhood luma = GetLumaNeighborhood(input.screenUV);
 	
-	if (CanSkipFXAA(luma)) {
+	if (CanSkipFXAA(luma))
+	{
 		return GetSource(input.screenUV);
 	}
 
 	FXAAEdge edge = GetFXAAEdge(luma);
 	float blendFactor = max(
-		GetSubpixelBlendFactor(luma), GetEdgeBlendFactor (luma, edge, input.screenUV)
-	);
+		GetSubpixelBlendFactor(luma),
+		GetEdgeBlendFactor (luma, edge, input.screenUV));
 	float2 blendUV = input.screenUV;
-	if (edge.isHorizontal) {
+	if (edge.isHorizontal)
+	{
 		blendUV.y += blendFactor * edge.pixelStep;
 	}
-	else {
+	else
+	{
 		blendUV.x += blendFactor * edge.pixelStep;
 	}
 	return GetSource(blendUV);
