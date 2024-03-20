@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated Unity to version 2022.3.20f1.
 - HLSL and shader code style changed to match C#.
+- Directional light data is stored in a single compute buffer.
 - Other light data is stored in a single compute buffer.
 
 ## [2.4.0] - 2024-01-13

@@ -1,17 +1,17 @@
 ﻿#ifndef CUSTOM_LIGHT_INCLUDED
 #define CUSTOM_LIGHT_INCLUDED
 
-#define MAX_DIRECTIONAL_LIGHT_COUNT 4
-#define MAX_OTHER_LIGHT_COUNT 64
-
 CBUFFER_START(_CustomLight)
 	int _DirectionalLightCount;
-	float4 _DirectionalLightColors[MAX_DIRECTIONAL_LIGHT_COUNT];
-	float4 _DirectionalLightDirectionsAndMasks[MAX_DIRECTIONAL_LIGHT_COUNT];
-	float4 _DirectionalLightShadowData[MAX_DIRECTIONAL_LIGHT_COUNT];
-
 	int _OtherLightCount;
 CBUFFER_END
+
+struct DirectionalLightData
+{
+	float4 color, directionAndMask, shadowData;
+};
+
+StructuredBuffer<DirectionalLightData> _DirectionalLightData;
 
 struct OtherLightData
 {
@@ -34,29 +34,28 @@ int GetDirectionalLightCount()
 }
 
 DirectionalShadowData GetDirectionalShadowData(
-	int lightIndex,
+	float4 lightShadowData,
 	ShadowData shadowData)
 {
 	DirectionalShadowData data;
-	data.strength = _DirectionalLightShadowData[lightIndex].x;
-	data.tileIndex =
-		_DirectionalLightShadowData[lightIndex].y + shadowData.cascadeIndex;
-	data.normalBias = _DirectionalLightShadowData[lightIndex].z;
-	data.shadowMaskChannel = _DirectionalLightShadowData[lightIndex].w;
+	data.strength = lightShadowData.x;
+	data.tileIndex = lightShadowData.y + shadowData.cascadeIndex;
+	data.normalBias = lightShadowData.z;
+	data.shadowMaskChannel = lightShadowData.w;
 	return data;
 }
 
 Light GetDirectionalLight(int index, Surface surfaceWS, ShadowData shadowData)
 {
+	DirectionalLightData data = _DirectionalLightData[index];
 	Light light;
-	light.color = _DirectionalLightColors[index].rgb;
-	light.direction = _DirectionalLightDirectionsAndMasks[index].xyz;
-	light.renderingLayerMask = asuint(
-		_DirectionalLightDirectionsAndMasks[index].w);
-	DirectionalShadowData dirShadowData =
-		GetDirectionalShadowData(index, shadowData);
-	light.attenuation =
-		GetDirectionalShadowAttenuation(dirShadowData, shadowData, surfaceWS);
+	light.color = data.color.rgb;
+	light.direction = data.directionAndMask.xyz;
+	light.renderingLayerMask = asuint(data.directionAndMask.w);
+	DirectionalShadowData dirShadowData = GetDirectionalShadowData(
+		data.shadowData, shadowData);
+	light.attenuation = GetDirectionalShadowAttenuation(
+		dirShadowData, shadowData, surfaceWS);
 	return light;
 }
 
@@ -65,13 +64,13 @@ int GetOtherLightCount()
 	return _OtherLightCount;
 }
 
-OtherShadowData GetOtherShadowData(float4 shadowData, int lightIndex)
+OtherShadowData GetOtherShadowData(float4 lightShadowData)
 {
 	OtherShadowData data;
-	data.strength = shadowData.x;
-	data.tileIndex = shadowData.y;
-	data.shadowMaskChannel = shadowData.w;
-	data.isPoint = shadowData.z == 1.0;
+	data.strength = lightShadowData.x;
+	data.tileIndex = lightShadowData.y;
+	data.shadowMaskChannel = lightShadowData.w;
+	data.isPoint = lightShadowData.z == 1.0;
 	data.lightPositionWS = 0.0;
 	data.lightDirectionWS = 0.0;
 	data.spotDirectionWS = 0.0;
@@ -95,8 +94,7 @@ Light GetOtherLight(int index, Surface surfaceWS, ShadowData shadowData)
 	float spotAttenuation = Square(
 		saturate(dot(spotDirection, light.direction) *
 		spotAngles.x + spotAngles.y));
-	OtherShadowData otherShadowData = GetOtherShadowData(
-		data.shadowData, index);
+	OtherShadowData otherShadowData = GetOtherShadowData(data.shadowData);
 	otherShadowData.lightPositionWS = position;
 	otherShadowData.lightDirectionWS = light.direction;
 	otherShadowData.spotDirectionWS = spotDirection;

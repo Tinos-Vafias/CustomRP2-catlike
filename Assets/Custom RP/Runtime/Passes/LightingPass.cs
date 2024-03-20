@@ -7,28 +7,26 @@ public class LightingPass
 {
 	static readonly ProfilingSampler sampler = new("Lighting");
 
-	const int maxDirLightCount = 4, maxOtherLightCount = 64;
+	const int maxDirectionalLightCount = 4, maxOtherLightCount = 64;
 
 	static readonly GlobalKeyword lightsPerObjectKeyword =
 		GlobalKeyword.Create("_LIGHTS_PER_OBJECT");
 
 	static readonly int
-		dirLightCountId = Shader.PropertyToID("_DirectionalLightCount"),
-		dirLightColorsId = Shader.PropertyToID("_DirectionalLightColors"),
-		dirLightDirectionsAndMasksId =
-			Shader.PropertyToID("_DirectionalLightDirectionsAndMasks"),
-		dirLightShadowDataId =
-			Shader.PropertyToID("_DirectionalLightShadowData");
-
-	static readonly Vector4[]
-		dirLightColors = new Vector4[maxDirLightCount],
-		dirLightDirectionsAndMasks = new Vector4[maxDirLightCount],
-		dirLightShadowData = new Vector4[maxDirLightCount];
-
-	static readonly int
+		directionalLightCountId = Shader.PropertyToID("_DirectionalLightCount"),
+		directionalLightDataId = Shader.PropertyToID("_DirectionalLightData"),
 		otherLightCountId = Shader.PropertyToID("_OtherLightCount"),
 		otherLightDataId = Shader.PropertyToID("_OtherLightData");
 
+	struct DirectionalLightData
+	{
+		public const int stride = 4 * 4 * 3;
+
+		public Vector4 color, directionAndMask, shadowData;
+	}
+
+	static readonly DirectionalLightData[] directionalLightData =
+		new DirectionalLightData[maxDirectionalLightCount];
 
 	struct OtherLightData
 	{
@@ -40,13 +38,13 @@ public class LightingPass
 	static readonly OtherLightData[] otherLightData =
 		new OtherLightData[maxOtherLightCount];
 	
-	ComputeBufferHandle otherLightDataBuffer;
+	ComputeBufferHandle directionalLightDataBuffer, otherLightDataBuffer;
 
 	CullingResults cullingResults;
 
 	readonly Shadows shadows = new();
 
-	int dirLightCount, otherLightCount;
+	int directionalLightCount, otherLightCount;
 
 	bool useLightsPerObject;
 
@@ -66,7 +64,7 @@ public class LightingPass
 			cullingResults.GetLightIndexMap(Allocator.Temp) : default;
 		NativeArray<VisibleLight> visibleLights = cullingResults.visibleLights;
 		int i;
-		dirLightCount = otherLightCount = 0;
+		directionalLightCount = otherLightCount = 0;
 		for (i = 0; i < visibleLights.Length; i++)
 		{
 			int newIndex = -1;
@@ -77,10 +75,11 @@ public class LightingPass
 				switch (visibleLight.lightType)
 				{
 					case LightType.Directional:
-						if (dirLightCount < maxDirLightCount)
+						if (directionalLightCount < maxDirectionalLightCount)
 						{
 							SetupDirectionalLight(
-								dirLightCount++, i, ref visibleLight, light);
+								directionalLightCount++,
+								i, ref visibleLight, light);
 						}
 						break;
 					case LightType.Point:
@@ -122,14 +121,14 @@ public class LightingPass
 	{
 		CommandBuffer buffer = context.cmd;
 		buffer.SetKeyword(lightsPerObjectKeyword, useLightsPerObject);
-		buffer.SetGlobalInt(dirLightCountId, dirLightCount);
-		if (dirLightCount > 0)
+		buffer.SetGlobalInt(directionalLightCountId, directionalLightCount);
+		if (directionalLightCount > 0)
 		{
-			buffer.SetGlobalVectorArray(dirLightColorsId, dirLightColors);
-			buffer.SetGlobalVectorArray(
-				dirLightDirectionsAndMasksId, dirLightDirectionsAndMasks);
-			buffer.SetGlobalVectorArray(
-				dirLightShadowDataId, dirLightShadowData);
+			buffer.SetBufferData(
+				directionalLightDataBuffer, directionalLightData,
+				0, 0, directionalLightCount);
+			buffer.SetGlobalBuffer(
+				directionalLightDataId, directionalLightDataBuffer);
 		}
 
 		buffer.SetGlobalInt(otherLightCountId, otherLightCount);
@@ -148,12 +147,13 @@ public class LightingPass
 	void SetupDirectionalLight(
 		int index, int visibleIndex, ref VisibleLight visibleLight, Light light)
 	{
-		dirLightColors[index] = visibleLight.finalColor;
-		Vector4 dirAndMask = -visibleLight.localToWorldMatrix.GetColumn(2);
-		dirAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
-		dirLightDirectionsAndMasks[index] = dirAndMask;
-		dirLightShadowData[index] =
-			shadows.ReserveDirectionalShadows(light, visibleIndex);
+		DirectionalLightData data;
+		data.color = visibleLight.finalColor;
+		data.directionAndMask = -visibleLight.localToWorldMatrix.GetColumn(2);
+		data.directionAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
+		data.shadowData = shadows.ReserveDirectionalShadows(
+			light, visibleIndex);
+		directionalLightData[index] = data;
 	}
 
 	void SetupPointLight(
@@ -202,6 +202,13 @@ public class LightingPass
 			sampler.name, out LightingPass pass, sampler);
 		pass.Setup(cullingResults, shadowSettings,
 			useLightsPerObject, renderingLayerMask);
+		pass.directionalLightDataBuffer = builder.WriteComputeBuffer(
+			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+			{
+				name = "Directional Light Data",
+				count = maxDirectionalLightCount,
+				stride = DirectionalLightData.stride
+			}));
 		pass.otherLightDataBuffer = builder.WriteComputeBuffer(
 			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
 			{
@@ -213,6 +220,7 @@ public class LightingPass
 			static (pass, context) => pass.Render(context));
 		builder.AllowPassCulling(false);
 		return new LightData(
+			pass.directionalLightDataBuffer,
 			pass.otherLightDataBuffer,
 			pass.shadows.GetRenderTextures(renderGraph, builder));
 	}
