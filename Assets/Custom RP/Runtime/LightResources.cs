@@ -1,19 +1,19 @@
 ﻿using UnityEngine.Experimental.Rendering.RenderGraphModule;
 
-public readonly ref struct LightData
+public readonly ref struct LightResources
 {
 	public readonly ComputeBufferHandle
 		directionalLightDataBuffer, otherLightDataBuffer;
 	
-	public readonly ShadowTextures shadowTextures;
+	public readonly ShadowResources shadowResources;
 
-	public LightData(
+	public LightResources(
 		ComputeBufferHandle directionalLightDataBuffer,
 		ComputeBufferHandle otherLightDataBuffer,
-		ShadowTextures shadowTextures)
+		ShadowResources shadowResources)
 	{
 		this.directionalLightDataBuffer = directionalLightDataBuffer;
 		this.otherLightDataBuffer = otherLightDataBuffer;
-		this.shadowTextures = shadowTextures;
+		this.shadowResources = shadowResources;
 	}
 }

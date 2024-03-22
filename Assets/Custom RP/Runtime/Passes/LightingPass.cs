@@ -1,9 +1,10 @@
-﻿using Unity.Collections;
+﻿using System.Runtime.InteropServices;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
 
-public class LightingPass
+public partial class LightingPass
 {
 	static readonly ProfilingSampler sampler = new("Lighting");
 
@@ -18,22 +19,8 @@ public class LightingPass
 		otherLightCountId = Shader.PropertyToID("_OtherLightCount"),
 		otherLightDataId = Shader.PropertyToID("_OtherLightData");
 
-	struct DirectionalLightData
-	{
-		public const int stride = 4 * 4 * 3;
-
-		public Vector4 color, directionAndMask, shadowData;
-	}
-
 	static readonly DirectionalLightData[] directionalLightData =
 		new DirectionalLightData[maxDirectionalLightCount];
-
-	struct OtherLightData
-	{
-		public const int stride = 4 * 4 * 5;
-
-		public Vector4 color, position, directionAndMask, spotAngle, shadowData;
-	}
 
 	static readonly OtherLightData[] otherLightData =
 		new OtherLightData[maxOtherLightCount];
@@ -77,25 +64,31 @@ public class LightingPass
 					case LightType.Directional:
 						if (directionalLightCount < maxDirectionalLightCount)
 						{
-							SetupDirectionalLight(
-								directionalLightCount++,
-								i, ref visibleLight, light);
+							directionalLightData[directionalLightCount++] =
+								new DirectionalLightData(
+									ref visibleLight, light,
+									shadows.ReserveDirectionalShadows(
+										light, i));
 						}
 						break;
 					case LightType.Point:
 						if (otherLightCount < maxOtherLightCount)
 						{
 							newIndex = otherLightCount;
-							SetupPointLight(
-								otherLightCount++, i, ref visibleLight, light);
+							otherLightData[otherLightCount++] =
+								OtherLightData.CreatePointLight(
+									ref visibleLight, light,
+									shadows.ReserveOtherShadows(light, i));
 						}
 						break;
 					case LightType.Spot:
 						if (otherLightCount < maxOtherLightCount)
 						{
 							newIndex = otherLightCount;
-							SetupSpotLight(
-								otherLightCount++, i, ref visibleLight, light);
+							otherLightData[otherLightCount++] =
+								OtherLightData.CreateSpotLight(
+									ref visibleLight, light,
+									shadows.ReserveOtherShadows(light, i));
 						}
 						break;
 				}
@@ -144,56 +137,7 @@ public class LightingPass
 		buffer.Clear();
 	}
 
-	void SetupDirectionalLight(
-		int index, int visibleIndex, ref VisibleLight visibleLight, Light light)
-	{
-		DirectionalLightData data;
-		data.color = visibleLight.finalColor;
-		data.directionAndMask = -visibleLight.localToWorldMatrix.GetColumn(2);
-		data.directionAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
-		data.shadowData = shadows.ReserveDirectionalShadows(
-			light, visibleIndex);
-		directionalLightData[index] = data;
-	}
-
-	void SetupPointLight(
-		int index, int visibleIndex, ref VisibleLight visibleLight, Light light)
-	{
-		OtherLightData data;
-		data.color = visibleLight.finalColor;
-		data.position = visibleLight.localToWorldMatrix.GetColumn(3);
-		data.position.w =
-			1f / Mathf.Max(visibleLight.range * visibleLight.range, 0.00001f);
-		data.spotAngle = new Vector4(0f, 1f);
-		data.directionAndMask = Vector4.zero;
-		data.directionAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
-		data.shadowData = shadows.ReserveOtherShadows(light, visibleIndex);
-		otherLightData[index] = data;
-	}
-
-	void SetupSpotLight(
-		int index, int visibleIndex, ref VisibleLight visibleLight, Light light)
-	{
-		OtherLightData data;
-		data.color = visibleLight.finalColor;
-		data.position = visibleLight.localToWorldMatrix.GetColumn(3);
-		data.position.w =
-			1f / Mathf.Max(visibleLight.range * visibleLight.range, 0.00001f);
-		data.directionAndMask = -visibleLight.localToWorldMatrix.GetColumn(2);
-		data.directionAndMask.w = light.renderingLayerMask.ReinterpretAsFloat();
-
-		float innerCos = Mathf.Cos(Mathf.Deg2Rad * 0.5f * light.innerSpotAngle);
-		float outerCos = Mathf.Cos(
-			Mathf.Deg2Rad * 0.5f * visibleLight.spotAngle);
-		float angleRangeInv = 1f / Mathf.Max(innerCos - outerCos, 0.001f);
-		data.spotAngle = new Vector4(
-			angleRangeInv, -outerCos * angleRangeInv
-		);
-		data.shadowData = shadows.ReserveOtherShadows(light, visibleIndex);
-		otherLightData[index] = data;
-	}
-
-	public static LightData Record(
+	public static LightResources Record(
 		RenderGraph renderGraph,
 		CullingResults cullingResults, ShadowSettings shadowSettings,
 		bool useLightsPerObject, int renderingLayerMask)
@@ -219,7 +163,7 @@ public class LightingPass
 		builder.SetRenderFunc<LightingPass>(
 			static (pass, context) => pass.Render(context));
 		builder.AllowPassCulling(false);
-		return new LightData(
+		return new LightResources(
 			pass.directionalLightDataBuffer,
 			pass.otherLightDataBuffer,
 			pass.shadows.GetRenderTextures(renderGraph, builder));

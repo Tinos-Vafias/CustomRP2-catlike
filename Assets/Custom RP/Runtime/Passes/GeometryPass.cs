@@ -31,7 +31,7 @@ public class GeometryPass
 		int renderingLayerMask,
 		bool opaque,
 		in CameraRendererTextures textures,
-		in LightData lightData)
+		in LightResources lightData)
 	{
 		ProfilingSampler sampler = opaque ? samplerOpaque : samplerTransparent;
 
@@ -75,8 +75,13 @@ public class GeometryPass
 		}
 		builder.ReadComputeBuffer(lightData.directionalLightDataBuffer);
 		builder.ReadComputeBuffer(lightData.otherLightDataBuffer);
-		builder.ReadTexture(lightData.shadowTextures.directionalAtlas);
-		builder.ReadTexture(lightData.shadowTextures.otherAtlas);
+		builder.ReadTexture(lightData.shadowResources.directionalAtlas);
+		builder.ReadTexture(lightData.shadowResources.otherAtlas);
+		builder.ReadComputeBuffer(lightData.shadowResources.cascadeBuffer);
+		builder.ReadComputeBuffer(
+			lightData.shadowResources.directionalShadowMatricesBuffer);
+		builder.ReadComputeBuffer(
+			lightData.shadowResources.otherShadowDataBuffer);
 
 		builder.SetRenderFunc<GeometryPass>(
 			static (pass, context) => pass.Render(context));

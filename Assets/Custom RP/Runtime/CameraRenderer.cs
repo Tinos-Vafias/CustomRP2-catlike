@@ -113,7 +113,7 @@ public class CameraRenderer
 			using var _ = new RenderGraphProfilingScope(
 				renderGraph, cameraSampler);
 
-			LightData lightData = LightingPass.Record(
+			LightResources lightResources = LightingPass.Record(
 				renderGraph, cullingResults, shadowSettings, useLightsPerObject,
 				cameraSettings.maskLights ? cameraSettings.renderingLayerMask :
 				-1);
@@ -125,7 +125,7 @@ public class CameraRenderer
 			GeometryPass.Record(
 				renderGraph, camera, cullingResults,
 				useLightsPerObject, cameraSettings.renderingLayerMask, true,
-				textures, lightData);
+				textures, lightResources);
 
 			SkyboxPass.Record(renderGraph, camera, textures);
 
@@ -138,7 +138,7 @@ public class CameraRenderer
 			GeometryPass.Record(
 				renderGraph, camera, cullingResults,
 				useLightsPerObject, cameraSettings.renderingLayerMask, false,
-				textures, lightData);
+				textures, lightResources);
 
 			UnsupportedShadersPass.Record(renderGraph, camera, cullingResults);
 
