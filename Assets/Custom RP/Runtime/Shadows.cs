@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
 
@@ -31,9 +30,12 @@ public partial class Shadows
 	};
 
 	static readonly int
-		dirShadowAtlasId = Shader.PropertyToID("_DirectionalShadowAtlas"),
-		dirShadowCascadesId = Shader.PropertyToID("_DirectionalShadowCascades"),
-		dirShadowMatricesId = Shader.PropertyToID("_DirectionalShadowMatrices"),
+		directionalShadowAtlasId =
+			Shader.PropertyToID("_DirectionalShadowAtlas"),
+		directionalShadowCascadesId =
+			Shader.PropertyToID("_DirectionalShadowCascades"),
+		directionalShadowMatricesId =
+			Shader.PropertyToID("_DirectionalShadowMatrices"),
 		otherShadowAtlasId = Shader.PropertyToID("_OtherShadowAtlas"),
 		otherShadowDataId = Shader.PropertyToID("_OtherShadowData"),
 		cascadeCountId = Shader.PropertyToID("_CascadeCount"),
@@ -44,12 +46,11 @@ public partial class Shadows
 	static readonly DirectionalShadowCascade[] directionalShadowCascades =
 		new DirectionalShadowCascade[maxCascades];
 
+	static readonly Matrix4x4[] dirShadowMatrices =
+		new Matrix4x4[maxShadowedDirLightCount * maxCascades];
+
 	static readonly OtherShadowData[] otherShadowData =
 		new OtherShadowData[maxShadowedOtherLightCount];
-
-	static readonly Matrix4x4[]
-		dirShadowMatrices =
-			new Matrix4x4[maxShadowedDirLightCount * maxCascades];
 
 	struct ShadowedDirectionalLight
 	{
@@ -244,7 +245,7 @@ public partial class Shadows
 			RenderOtherShadows();
 		}
 
-		buffer.SetGlobalTexture(dirShadowAtlasId, directionalAtlas);
+		buffer.SetGlobalTexture(directionalShadowAtlasId, directionalAtlas);
 		buffer.SetGlobalTexture(otherShadowAtlasId, otherAtlas);
 
 		SetKeywords(shadowMaskKeywords, useShadowMask ?
@@ -285,12 +286,12 @@ public partial class Shadows
 		buffer.SetBufferData(
 			cascadeBuffer, directionalShadowCascades,
 			0, 0, settings.directional.cascadeCount);
-		buffer.SetGlobalBuffer(dirShadowCascadesId, cascadeBuffer);
+		buffer.SetGlobalBuffer(directionalShadowCascadesId, cascadeBuffer);
 		buffer.SetBufferData(
 			directionalShadowMatricesBuffer, dirShadowMatrices,
 			0, 0, shadowedDirLightCount * settings.directional.cascadeCount);
 		buffer.SetGlobalBuffer(
-			dirShadowMatricesId, directionalShadowMatricesBuffer);
+			directionalShadowMatricesId, directionalShadowMatricesBuffer);
 		SetKeywords(
 			directionalFilterKeywords, (int)settings.directional.filter - 1);
 		SetKeywords(

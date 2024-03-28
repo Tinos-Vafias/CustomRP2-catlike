@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Updated Unity to version 2022.3.20f1.
+- Updated Unity to version 2022.3.22f1.
 - HLSL and shader code style changed to match C#.
+- Use the full word `directional` instead of `dir` shorthand in field names.
 - Light and shadow data is stored in structured buffers instead of arrays.
 - Isolated inner structured buffer struct types, putting them in partial classes.
-- `LightData` and `ShadowTextures` renamed to `LightResources` and `ShadowResources`.
+- Renamed `ShadowTextures` to `ShadowResources`.
 
 ## [2.4.0] - 2024-01-13
 

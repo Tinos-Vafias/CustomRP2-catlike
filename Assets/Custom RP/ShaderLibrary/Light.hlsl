@@ -88,12 +88,11 @@ Light GetOtherLight(int index, Surface surfaceWS, ShadowData shadowData)
 	float distanceSqr = max(dot(ray, ray), 0.00001);
 	float rangeAttenuation = Square(
 		saturate(1.0 - Square(distanceSqr * data.position.w)));
-	float4 spotAngles = data.spotAngle;
 	float3 spotDirection = data.directionAndMask.xyz;
 	light.renderingLayerMask = asuint(data.directionAndMask.w);
 	float spotAttenuation = Square(
 		saturate(dot(spotDirection, light.direction) *
-		spotAngles.x + spotAngles.y));
+		data.spotAngle.x + data.spotAngle.y));
 	OtherShadowData otherShadowData = GetOtherShadowData(data.shadowData);
 	otherShadowData.lightPositionWS = position;
 	otherShadowData.lightDirectionWS = light.direction;

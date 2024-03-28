@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices;
-using Unity.Collections;
+﻿using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
@@ -115,22 +114,16 @@ public partial class LightingPass
 		CommandBuffer buffer = context.cmd;
 		buffer.SetKeyword(lightsPerObjectKeyword, useLightsPerObject);
 		buffer.SetGlobalInt(directionalLightCountId, directionalLightCount);
-		if (directionalLightCount > 0)
-		{
-			buffer.SetBufferData(
-				directionalLightDataBuffer, directionalLightData,
-				0, 0, directionalLightCount);
-			buffer.SetGlobalBuffer(
-				directionalLightDataId, directionalLightDataBuffer);
-		}
+		buffer.SetBufferData(
+			directionalLightDataBuffer, directionalLightData,
+			0, 0, directionalLightCount);
+		buffer.SetGlobalBuffer(
+			directionalLightDataId, directionalLightDataBuffer);
 
 		buffer.SetGlobalInt(otherLightCountId, otherLightCount);
-		if (otherLightCount > 0)
-		{
-			buffer.SetBufferData(
-				otherLightDataBuffer, otherLightData, 0, 0, otherLightCount);
-			buffer.SetGlobalBuffer(otherLightDataId, otherLightDataBuffer);
-		}
+		buffer.SetBufferData(
+			otherLightDataBuffer, otherLightData, 0, 0, otherLightCount);
+		buffer.SetGlobalBuffer(otherLightDataId, otherLightDataBuffer);
 
 		shadows.Render(context);
 		context.renderContext.ExecuteCommandBuffer(buffer);
