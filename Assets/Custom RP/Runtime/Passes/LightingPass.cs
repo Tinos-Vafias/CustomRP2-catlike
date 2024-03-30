@@ -159,6 +159,6 @@ public partial class LightingPass
 		return new LightResources(
 			pass.directionalLightDataBuffer,
 			pass.otherLightDataBuffer,
-			pass.shadows.GetRenderTextures(renderGraph, builder));
+			pass.shadows.GetResources(renderGraph, builder));
 	}
 }

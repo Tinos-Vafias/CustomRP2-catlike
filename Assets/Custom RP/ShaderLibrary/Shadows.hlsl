@@ -42,6 +42,7 @@ struct DirectionalShadowCascade
 };
 
 StructuredBuffer<DirectionalShadowCascade> _DirectionalShadowCascades;
+
 StructuredBuffer<float4x4> _DirectionalShadowMatrices;
 
 struct OtherShadowBufferData

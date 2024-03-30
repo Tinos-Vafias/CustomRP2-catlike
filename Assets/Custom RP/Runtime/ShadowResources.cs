@@ -5,18 +5,20 @@ public readonly ref struct ShadowResources
 	public readonly TextureHandle directionalAtlas, otherAtlas;
 
 	public readonly ComputeBufferHandle
-		cascadeBuffer, directionalShadowMatricesBuffer, otherShadowDataBuffer;
+		directionalShadowCascadesBuffer,
+		directionalShadowMatricesBuffer,
+		otherShadowDataBuffer;
 
 	public ShadowResources(
 		TextureHandle directionalAtlas,
 		TextureHandle otherAtlas,
-		ComputeBufferHandle cascadeBuffer,
+		ComputeBufferHandle directionalShadowCascadesBuffer,
 		ComputeBufferHandle directionalShadowMatricesBuffer,
 		ComputeBufferHandle otherShadowDataBuffer)
 	{
 		this.directionalAtlas = directionalAtlas;
 		this.otherAtlas = otherAtlas;
-		this.cascadeBuffer = cascadeBuffer;
+		this.directionalShadowCascadesBuffer = directionalShadowCascadesBuffer;
 		this.directionalShadowMatricesBuffer = directionalShadowMatricesBuffer;
 		this.otherShadowDataBuffer = otherShadowDataBuffer;
 	}

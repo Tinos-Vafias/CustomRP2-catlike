@@ -46,7 +46,7 @@ public partial class Shadows
 	static readonly DirectionalShadowCascade[] directionalShadowCascades =
 		new DirectionalShadowCascade[maxCascades];
 
-	static readonly Matrix4x4[] dirShadowMatrices =
+	static readonly Matrix4x4[] directionalShadowMatrices =
 		new Matrix4x4[maxShadowedDirLightCount * maxCascades];
 
 	static readonly OtherShadowData[] otherShadowData =
@@ -90,7 +90,9 @@ public partial class Shadows
 	TextureHandle directionalAtlas, otherAtlas;
 
 	ComputeBufferHandle
-		cascadeBuffer, directionalShadowMatricesBuffer, otherShadowDataBuffer;
+		directionalShadowCascadesBuffer,
+		directionalShadowMatricesBuffer,
+		otherShadowDataBuffer;
 
 	public void Setup(CullingResults cullingResults, ShadowSettings settings)
 	{
@@ -177,7 +179,7 @@ public partial class Shadows
 		return data;
 	}
 
-	public ShadowResources GetRenderTextures(
+	public ShadowResources GetResources(
 		RenderGraph renderGraph,
 		RenderGraphBuilder builder)
 	{
@@ -192,10 +194,10 @@ public partial class Shadows
 			builder.WriteTexture(renderGraph.CreateTexture(desc)) :
 			renderGraph.defaultResources.defaultShadowTexture;
 
-		cascadeBuffer = builder.WriteComputeBuffer(
+		directionalShadowCascadesBuffer = builder.WriteComputeBuffer(
 			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
 			{
-				name = "Directional Shadow Cascades",
+				name = "Shadow Cascades",
 				stride = DirectionalShadowCascade.stride,
 				count = maxCascades
 			}));
@@ -226,7 +228,7 @@ public partial class Shadows
 		return new ShadowResources(
 			directionalAtlas,
 			otherAtlas,
-			cascadeBuffer,
+			directionalShadowCascadesBuffer,
 			directionalShadowMatricesBuffer,
 			otherShadowDataBuffer);
 	}
@@ -284,11 +286,12 @@ public partial class Shadows
 		}
 
 		buffer.SetBufferData(
-			cascadeBuffer, directionalShadowCascades,
+			directionalShadowCascadesBuffer, directionalShadowCascades,
 			0, 0, settings.directional.cascadeCount);
-		buffer.SetGlobalBuffer(directionalShadowCascadesId, cascadeBuffer);
+		buffer.SetGlobalBuffer(
+			directionalShadowCascadesId, directionalShadowCascadesBuffer);
 		buffer.SetBufferData(
-			directionalShadowMatricesBuffer, dirShadowMatrices,
+			directionalShadowMatricesBuffer, directionalShadowMatrices,
 			0, 0, shadowedDirLightCount * settings.directional.cascadeCount);
 		buffer.SetGlobalBuffer(
 			directionalShadowMatricesId, directionalShadowMatricesBuffer);
@@ -330,7 +333,7 @@ public partial class Shadows
 					tileSize, settings.directional.filter);
 			}
 			int tileIndex = tileOffset + i;
-			dirShadowMatrices[tileIndex] = ConvertToAtlasMatrix(
+			directionalShadowMatrices[tileIndex] = ConvertToAtlasMatrix(
 				projectionMatrix * viewMatrix,
 				SetTileViewport(tileIndex, split, tileSize), tileScale);
 			buffer.SetViewProjectionMatrices(viewMatrix, projectionMatrix);

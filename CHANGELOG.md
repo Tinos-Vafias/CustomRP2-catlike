@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.5.0] - 2024-03-30
 
 ### Changed
 
@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use the full word `directional` instead of `dir` shorthand in field names.
 - Light and shadow data is stored in structured buffers instead of arrays.
 - Isolated inner structured buffer struct types, putting them in partial classes.
-- Renamed `ShadowTextures` to `ShadowResources`.
+- Renamed `ShadowTextures` to `ShadowResources` and wrapped in `LightResources`.
 
 ## [2.4.0] - 2024-01-13
 

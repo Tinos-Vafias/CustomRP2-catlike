@@ -52,10 +52,10 @@ Light GetDirectionalLight(int index, Surface surfaceWS, ShadowData shadowData)
 	light.color = data.color.rgb;
 	light.direction = data.directionAndMask.xyz;
 	light.renderingLayerMask = asuint(data.directionAndMask.w);
-	DirectionalShadowData dirShadowData = GetDirectionalShadowData(
+	DirectionalShadowData directionalShadowData = GetDirectionalShadowData(
 		data.shadowData, shadowData);
 	light.attenuation = GetDirectionalShadowAttenuation(
-		dirShadowData, shadowData, surfaceWS);
+		directionalShadowData, shadowData, surfaceWS);
 	return light;
 }
 

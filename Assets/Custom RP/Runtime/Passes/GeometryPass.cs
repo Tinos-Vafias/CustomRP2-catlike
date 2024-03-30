@@ -73,11 +73,13 @@ public class GeometryPass
 				builder.ReadTexture(textures.depthCopy);
 			}
 		}
+		
 		builder.ReadComputeBuffer(lightData.directionalLightDataBuffer);
 		builder.ReadComputeBuffer(lightData.otherLightDataBuffer);
 		builder.ReadTexture(lightData.shadowResources.directionalAtlas);
 		builder.ReadTexture(lightData.shadowResources.otherAtlas);
-		builder.ReadComputeBuffer(lightData.shadowResources.cascadeBuffer);
+		builder.ReadComputeBuffer(
+			lightData.shadowResources.directionalShadowCascadesBuffer);
 		builder.ReadComputeBuffer(
 			lightData.shadowResources.directionalShadowMatricesBuffer);
 		builder.ReadComputeBuffer(
