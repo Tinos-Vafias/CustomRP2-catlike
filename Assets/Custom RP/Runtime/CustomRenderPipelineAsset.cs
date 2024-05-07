@@ -5,6 +5,10 @@ using UnityEngine.Rendering;
 public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 {
 	[SerializeField]
+	CustomRenderPipelineSettings settings;
+
+	[Header("Deprecated Settings")]
+	[SerializeField]
 	CameraBufferSettings cameraBuffer = new()
 	{
 		allowHDR = true,
@@ -37,15 +41,31 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 	[SerializeField]
 	Shader cameraRendererShader = default;
 
-	[Header("Deprecated Settings")]
 	[SerializeField, Tooltip("Dynamic batching is no longer used.")]
 	bool useDynamicBatching;
 
 	[SerializeField, Tooltip("GPU instancing is always enabled.")]
 	bool useGPUInstancing;
 
-	protected override RenderPipeline CreatePipeline() =>
-		new CustomRenderPipeline(cameraBuffer, useSRPBatcher,
-			useLightsPerObject, shadows, postFXSettings,
-			(int)colorLUTResolution, cameraRendererShader);
+	protected override RenderPipeline CreatePipeline()
+	{
+		if ((settings == null || settings.cameraRendererShader == null) &&
+			cameraRendererShader != null)
+		{
+			settings = new CustomRenderPipelineSettings
+			{
+				cameraBuffer = cameraBuffer,
+				useSRPBatcher = useSRPBatcher,
+				useLightsPerObject = useLightsPerObject,
+				shadows = shadows,
+				postFXSettings = postFXSettings,
+				colorLUTResolution =
+					(CustomRenderPipelineSettings.ColorLUTResolution)
+					colorLUTResolution,
+				cameraRendererShader = cameraRendererShader
+			};
+		}
+
+		return new CustomRenderPipeline(settings);
+	}
 }

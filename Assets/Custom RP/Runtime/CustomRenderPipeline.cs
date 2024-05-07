@@ -7,34 +7,18 @@ public partial class CustomRenderPipeline : RenderPipeline
 {
 	readonly CameraRenderer renderer;
 
-	readonly CameraBufferSettings cameraBufferSettings;
-
-	readonly bool useLightsPerObject;
-
-	readonly ShadowSettings shadowSettings;
-
-	readonly PostFXSettings postFXSettings;
-
-	readonly int colorLUTResolution;
+	readonly CustomRenderPipelineSettings settings;
 
 	readonly RenderGraph renderGraph = new("Custom SRP Render Graph");
 
-	public CustomRenderPipeline(
-		CameraBufferSettings cameraBufferSettings,
-		bool useSRPBatcher,
-		bool useLightsPerObject, ShadowSettings shadowSettings,
-		PostFXSettings postFXSettings, int colorLUTResolution,
-		Shader cameraRendererShader)
+	public CustomRenderPipeline(CustomRenderPipelineSettings settings)
 	{
-		this.colorLUTResolution = colorLUTResolution;
-		this.cameraBufferSettings = cameraBufferSettings;
-		this.postFXSettings = postFXSettings;
-		this.shadowSettings = shadowSettings;
-		this.useLightsPerObject = useLightsPerObject;
-		GraphicsSettings.useScriptableRenderPipelineBatching = useSRPBatcher;
+		this.settings = settings;
+		GraphicsSettings.useScriptableRenderPipelineBatching =
+			settings.useSRPBatcher;
 		GraphicsSettings.lightsUseLinearIntensity = true;
 		InitializeForEditor();
-		renderer = new(cameraRendererShader);
+		renderer = new(settings.cameraRendererShader);
 	}
 
 	protected override void Render(
@@ -45,10 +29,7 @@ public partial class CustomRenderPipeline : RenderPipeline
 	{
 		for (int i = 0; i < cameras.Count; i++)
 		{
-			renderer.Render(
-				renderGraph, context, cameras[i], cameraBufferSettings,
-				useLightsPerObject,
-				shadowSettings, postFXSettings, colorLUTResolution);
+			renderer.Render(renderGraph, context, cameras[i], settings);
 		}
 		renderGraph.EndFrame();
 	}

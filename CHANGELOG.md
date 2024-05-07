@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Updated Unity to version 2022.3.27f1
+- Updated **Core RP Library** package to version 14.0.11
+- Moved RP settings to `CustomRenderPipelineSettings` class.
+
 ### Fixed
 
 - Always set shadow buffers even if no shadows are drawn, to prevent skipped draw calls.
@@ -16,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated Unity to version 2022.3.22f1.
+- Updated **Core RP Library** package to version 14.0.10.
 - HLSL and shader code style changed to match C#.
 - Use the full word `directional` instead of `dir` shorthand in field names.
 - Light and shadow data is stored in structured buffers instead of arrays.
@@ -39,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated Unity to version 2022.3.12f1.
+- Updated **Core RP Library** package to version 14.0.9.
 - Shadow textures are managed by the render graph.
 - `LightingPass` sets up lights and shadows in `Record` instead of `Render`.
 - `GeometryPass` register reading from shadow textures.
@@ -94,7 +101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated Unity to version 2022.3.5f1.
-- Upgraded **Core RP Library** package to version 14.0.8 and removed AI package.
+- Updated **Core RP Library** package to version 14.0.8 and removed AI package.
 - Switched to `CustomRenderPipeline.Render` version with list instead of array parameter.
 - Disabled automatic baking for **Baked Light** scene so generated maps can be inspected.
 - Provide required `BatchCullingProjectionType` argument to `DrawShadowSettings` constructor, even through it will be deprecated again in Unity 2023.

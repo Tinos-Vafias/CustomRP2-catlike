@@ -19,12 +19,15 @@ public class CameraRenderer
 
 	public void Render(
 		RenderGraph renderGraph,
-		ScriptableRenderContext context, Camera camera,
-		CameraBufferSettings bufferSettings,
-		bool useLightsPerObject,
-		ShadowSettings shadowSettings, PostFXSettings postFXSettings,
-		int colorLUTResolution)
+		ScriptableRenderContext context,
+		Camera camera,
+		CustomRenderPipelineSettings settings)
 	{
+		CameraBufferSettings bufferSettings = settings.cameraBuffer;
+		PostFXSettings postFXSettings = settings.postFXSettings;
+		ShadowSettings shadowSettings = settings.shadows;
+		bool useLightsPerObject = settings.useLightsPerObject;
+
 		ProfilingSampler cameraSampler;
 		CameraSettings cameraSettings;
 		if (camera.TryGetComponent(out CustomRenderPipelineCamera crpCamera))
@@ -150,7 +153,7 @@ public class CameraRenderer
 				postFXStack.FinalBlendMode = cameraSettings.finalBlendMode;
 				postFXStack.Settings = postFXSettings;
 				PostFXPass.Record(
-					renderGraph, postFXStack, colorLUTResolution,
+					renderGraph, postFXStack, (int)settings.colorLUTResolution,
 					cameraSettings.keepAlpha, textures);
 			}
 			else if (useIntermediateBuffer)
