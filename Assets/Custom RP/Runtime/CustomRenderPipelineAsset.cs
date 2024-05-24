@@ -8,7 +8,7 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 	CustomRenderPipelineSettings settings;
 
 	[Header("Deprecated Settings")]
-	[SerializeField]
+	[SerializeField, Tooltip("Moved to settings.")]
 	CameraBufferSettings cameraBuffer = new()
 	{
 		allowHDR = true,
@@ -21,31 +21,25 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 		}
 	};
 
-	[SerializeField]
+	[SerializeField, Tooltip("Moved to settings.")]
 	bool
 		useSRPBatcher = true,
 		useLightsPerObject = true;
 
-	[SerializeField]
+	[SerializeField, Tooltip("Moved to settings.")]
 	ShadowSettings shadows = default;
 
-	[SerializeField]
+	[SerializeField, Tooltip("Moved to settings.")]
 	PostFXSettings postFXSettings = default;
 
 	public enum ColorLUTResolution
 	{ _16 = 16, _32 = 32, _64 = 64 }
 
-	[SerializeField]
+	[SerializeField, Tooltip("Moved to settings.")]
 	ColorLUTResolution colorLUTResolution = ColorLUTResolution._32;
 
-	[SerializeField]
+	[SerializeField, Tooltip("Moved to settings.")]
 	Shader cameraRendererShader = default;
-
-	[SerializeField, Tooltip("Dynamic batching is no longer used.")]
-	bool useDynamicBatching;
-
-	[SerializeField, Tooltip("GPU instancing is always enabled.")]
-	bool useGPUInstancing;
 
 	protected override RenderPipeline CreatePipeline()
 	{

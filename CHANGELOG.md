@@ -7,10 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## Added
+
+- Simple tiled Forward+ lighting.
+- Camera debugger pass that can be enabled via the `Rendering Debugger`.
+- *Many Lights* scene.
+
 ### Changed
-- Updated Unity to version 2022.3.27f1
-- Updated **Core RP Library** package to version 14.0.11
+
+- Updated Unity to version 2022.3.27f1.
+- Updated **Core RP Library** package to version 14.0.11.
+- Included **Burst** package version 1.8.15.
+- Included **Mathematics** package version 1.2.6.
 - Moved RP settings to `CustomRenderPipelineSettings` class.
+
+### Deprecated
+
+- Top-level `CustomRenderPipelineAsset` settings have been moved, but still exist to automatically migrate them. They will be removed in a later version.
+
+### Removed
+
+- Previously deprecated settings.
 
 ### Fixed
 

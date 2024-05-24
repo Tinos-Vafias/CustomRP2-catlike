@@ -1,6 +1,7 @@
-﻿Shader "Hidden/Custom RP/Camera Renderer" {
-	
-	SubShader {
+﻿Shader "Hidden/Custom RP/Camera Renderer"
+{	
+	SubShader
+	{
 		Cull Off
 		ZTest Always
 		ZWrite Off
@@ -10,7 +11,8 @@
 		#include "CameraRendererPasses.hlsl"
 		ENDHLSL
 
-		Pass {
+		Pass
+		{
 			Name "Copy"
 
 			Blend [_CameraSrcBlend] [_CameraDstBlend]
@@ -22,7 +24,8 @@
 			ENDHLSL
 		}
 		
-		Pass {
+		Pass
+		{
 			Name "Copy Depth"
 
 			ColorMask 0

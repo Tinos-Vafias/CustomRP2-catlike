@@ -12,10 +12,17 @@ public class CameraRenderer
 
 	readonly Material material;
 
-	public CameraRenderer(Shader shader) =>
+	public CameraRenderer(Shader shader, Shader debugShader)
+	{
 		material = CoreUtils.CreateEngineMaterial(shader);
+		CameraDebugger.Initialize(debugShader);
+	}
 
-	public void Dispose() => CoreUtils.Destroy(material);
+	public void Dispose()
+	{
+		CoreUtils.Destroy(material);
+		CameraDebugger.Cleanup();
+	}
 
 	public void Render(
 		RenderGraph renderGraph,
@@ -101,7 +108,8 @@ public class CameraRenderer
 
 		bufferSettings.fxaa.enabled &= cameraSettings.allowFXAA;
 		bool useIntermediateBuffer = useScaledRendering ||
-			useColorTexture || useDepthTexture || hasActivePostFX;
+			useColorTexture || useDepthTexture || hasActivePostFX ||
+			!useLightsPerObject;
 
 		var renderGraphParameters = new RenderGraphParameters
 		{
@@ -117,7 +125,8 @@ public class CameraRenderer
 				renderGraph, cameraSampler);
 
 			LightResources lightResources = LightingPass.Record(
-				renderGraph, cullingResults, shadowSettings, useLightsPerObject,
+				renderGraph, cullingResults, bufferSize,
+				shadowSettings, useLightsPerObject,
 				cameraSettings.maskLights ? cameraSettings.renderingLayerMask :
 				-1);
 
@@ -160,6 +169,7 @@ public class CameraRenderer
 			{
 				FinalPass.Record(renderGraph, copier, textures);
 			}
+			DebugPass.Record(renderGraph, settings, camera, lightResources);
 			GizmosPass.Record(renderGraph, useIntermediateBuffer,
 				copier, textures);
 		}
