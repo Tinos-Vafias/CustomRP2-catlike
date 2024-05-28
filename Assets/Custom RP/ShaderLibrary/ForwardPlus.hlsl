@@ -19,11 +19,6 @@ struct ForwardPlusTile
 		return asint(_ForwardPlusTileSettings.w);
 	}
 
-	int GetMaxLightsPerTile()
-	{
-		return GetTileDataSize() - 1;
-	}
-
 	int GetHeaderIndex()
 	{
 		return index * GetTileDataSize();
@@ -49,16 +44,21 @@ struct ForwardPlusTile
 		return _ForwardPlusTiles[lightIndexInTile];
 	}
 
-	uint2 GetScreenSize()
-	{
-		return uint2(round(_CameraBufferSize.zw / _ForwardPlusTileSettings.xy));
-	}
-
 	bool IsMinimumEdgePixel(float2 screenUV)
 	{
 		float2 startUV = coordinates / _ForwardPlusTileSettings.xy;
 		return any(screenUV - startUV < _CameraBufferSize.xy);
-	} 
+	}
+
+	int GetMaxLightsPerTile()
+	{
+		return GetTileDataSize() - 1;
+	}
+
+	int2 GetScreenSize()
+	{
+		return int2(round(_CameraBufferSize.zw / _ForwardPlusTileSettings.xy));
+	}
 };
 
 ForwardPlusTile GetForwardPlusTile(float2 screenUV)

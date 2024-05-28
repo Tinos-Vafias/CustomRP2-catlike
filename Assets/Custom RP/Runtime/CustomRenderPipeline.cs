@@ -18,7 +18,7 @@ public partial class CustomRenderPipeline : RenderPipeline
 			settings.useSRPBatcher;
 		GraphicsSettings.lightsUseLinearIntensity = true;
 		InitializeForEditor();
-		renderer = new(settings.cameraRendererShader, settings.debugShader);
+		renderer = new(settings.cameraRendererShader, settings.cameraDebuggerShader);
 	}
 
 	protected override void Render(

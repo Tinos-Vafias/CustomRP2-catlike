@@ -12,10 +12,10 @@ public class CameraRenderer
 
 	readonly Material material;
 
-	public CameraRenderer(Shader shader, Shader debugShader)
+	public CameraRenderer(Shader shader, Shader cameraDebuggerShader)
 	{
 		material = CoreUtils.CreateEngineMaterial(shader);
-		CameraDebugger.Initialize(debugShader);
+		CameraDebugger.Initialize(cameraDebuggerShader);
 	}
 
 	public void Dispose()

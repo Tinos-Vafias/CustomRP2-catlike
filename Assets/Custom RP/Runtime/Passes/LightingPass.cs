@@ -140,7 +140,6 @@ public partial class LightingPass
 								OtherLightData.CreateSpotLight(
 									ref visibleLight, light,
 									shadows.ReserveOtherShadows(light, i));
-
 						}
 						break;
 				}

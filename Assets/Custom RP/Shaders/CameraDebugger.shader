@@ -1,4 +1,4 @@
-﻿Shader "Hidden/Custom RP/Debug"
+﻿Shader "Hidden/Custom RP/Camera Debugger"
 {	
 	SubShader
 	{
@@ -8,7 +8,7 @@
 		
 		HLSLINCLUDE
 		#include "../ShaderLibrary/Common.hlsl"
-		#include "DebugPasses.hlsl"
+		#include "CameraDebuggerPasses.hlsl"
 		ENDHLSL
 
 		Pass

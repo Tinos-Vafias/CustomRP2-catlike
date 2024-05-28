@@ -22,13 +22,6 @@ public static class CameraDebugger
 	{
 		material = CoreUtils.CreateEngineMaterial(shader);
 		DebugManager.instance.GetPanel(panelName, true).children.Add(
-			new DebugUI.BoolField
-			{
-				displayName = "Show Tiles",
-				tooltip = "Whether the debug overlay is shown.",
-				getter = static () => showTiles,
-				setter = static value => showTiles = value
-			},
 			new DebugUI.FloatField
 			{
 				displayName = "Opacity",
@@ -37,6 +30,13 @@ public static class CameraDebugger
 				max = static () => 1f,
 				getter = static () => opacity,
 				setter = static value => opacity = value
+			},
+			new DebugUI.BoolField
+			{
+				displayName = "Show Tiles",
+				tooltip = "Whether the debug overlay is shown.",
+				getter = static () => showTiles,
+				setter = static value => showTiles = value
 			}
 		);
 	}

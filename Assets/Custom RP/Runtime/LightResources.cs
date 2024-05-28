@@ -1,5 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-using UnityEngine.Experimental.Rendering.RenderGraphModule;
+﻿using UnityEngine.Experimental.Rendering.RenderGraphModule;
 
 public readonly ref struct LightResources
 {

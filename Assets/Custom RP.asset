@@ -48,7 +48,8 @@ MonoBehaviour:
     colorLUTResolution: 32
     cameraRendererShader: {fileID: 4800000, guid: 8ddf7a135e9224bf68caaacdb35c85f0,
       type: 3}
-    debugShader: {fileID: 4800000, guid: 68fa7320a4e9b45c9b18170c999fe380, type: 3}
+    cameraDebuggerShader: {fileID: 4800000, guid: 68fa7320a4e9b45c9b18170c999fe380,
+      type: 3}
   cameraBuffer:
     allowHDR: 1
     copyColor: 1
@@ -84,5 +85,3 @@ MonoBehaviour:
   colorLUTResolution: 32
   cameraRendererShader: {fileID: 4800000, guid: 8ddf7a135e9224bf68caaacdb35c85f0,
     type: 3}
-  useDynamicBatching: 0
-  useGPUInstancing: 1

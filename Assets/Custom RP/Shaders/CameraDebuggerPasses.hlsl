@@ -1,5 +1,5 @@
-﻿#ifndef DEBUG_PASSES_INCLUDED
-#define DEBUG_PASSES_INCLUDED
+﻿#ifndef CAMERA_DEBUGGER_PASSES_INCLUDED
+#define CAMERA_DEBUGGER_PASSES_INCLUDED
 
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Debug.hlsl"
 

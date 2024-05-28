@@ -28,5 +28,5 @@ public class CustomRenderPipelineSettings
 
 	public ColorLUTResolution colorLUTResolution = ColorLUTResolution._32;
 
-	public Shader cameraRendererShader, debugShader;
+	public Shader cameraRendererShader, cameraDebuggerShader;
 }
