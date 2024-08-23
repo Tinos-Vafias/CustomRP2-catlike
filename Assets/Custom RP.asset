@@ -28,6 +28,9 @@ MonoBehaviour:
         subpixelBlending: 0.75
         quality: 2
     useSRPBatcher: 1
+    forwardPlus:
+      tileSize: 0
+      maxLightsPerTile: 0
     shadows:
       maxDistance: 30
       distanceFade: 0.184

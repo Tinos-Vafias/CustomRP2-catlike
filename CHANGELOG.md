@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Forward Plus setting for tile size.
+- Forward Plus settings for tile size and max lights per tile.
 
 ### Changed
 

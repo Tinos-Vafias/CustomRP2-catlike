@@ -10,4 +10,8 @@ public struct ForwardPlusSettings
 
 	[Tooltip("Tile size in pixels per dimension, default is 64.")]
 	public TileSize tileSize;
+
+	[Range(0, 99)]
+	[Tooltip("Maximum allowed lights per tile, 0 means default, which is 31.")]
+	public int maxLightsPerTile;
 }
