@@ -15,9 +15,7 @@ public class CustomRenderPipelineSettings
 		}
 	};
 
-	public bool
-		useSRPBatcher = true,
-		useLightsPerObject = true;
+	public bool useSRPBatcher = true;
 
 	public ShadowSettings shadows;
 
@@ -29,4 +27,8 @@ public class CustomRenderPipelineSettings
 	public ColorLUTResolution colorLUTResolution = ColorLUTResolution._32;
 
 	public Shader cameraRendererShader, cameraDebuggerShader;
+
+	[Header("Deprecated Settings")]
+	[Tooltip("Deprecated, lights-per-object drawing mode will be removed.")]
+	public bool useLightsPerObject;
 }

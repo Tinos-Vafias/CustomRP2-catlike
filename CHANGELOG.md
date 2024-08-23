@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Upgraded **Unity** to version 2022.3.43f1.
+- Upgraded **Burst** to version 1.8.17.
+- Hidden deprecated settings in `CustomRenderPipelineAsset`.
+- Automatically set deprecated references to `null`.
+
+### Deprecated
+- Lights-per-object drawing mode option is marked as deprecated.
+
 ## [3.0.0] - 2024-05-30
 
 ## Added

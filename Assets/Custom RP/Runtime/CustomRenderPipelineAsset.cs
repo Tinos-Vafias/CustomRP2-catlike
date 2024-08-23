@@ -8,7 +8,7 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 	CustomRenderPipelineSettings settings;
 
 	[Header("Deprecated Settings")]
-	[SerializeField, Tooltip("Moved to settings.")]
+	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	CameraBufferSettings cameraBuffer = new()
 	{
 		allowHDR = true,
@@ -21,24 +21,24 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 		}
 	};
 
-	[SerializeField, Tooltip("Moved to settings.")]
+	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	bool
 		useSRPBatcher = true,
 		useLightsPerObject = true;
 
-	[SerializeField, Tooltip("Moved to settings.")]
+	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	ShadowSettings shadows = default;
 
-	[SerializeField, Tooltip("Moved to settings.")]
+	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	PostFXSettings postFXSettings = default;
 
 	public enum ColorLUTResolution
 	{ _16 = 16, _32 = 32, _64 = 64 }
 
-	[SerializeField, Tooltip("Moved to settings.")]
+	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	ColorLUTResolution colorLUTResolution = ColorLUTResolution._32;
 
-	[SerializeField, Tooltip("Moved to settings.")]
+	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	Shader cameraRendererShader = default;
 
 	protected override RenderPipeline CreatePipeline()
@@ -58,6 +58,15 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 					colorLUTResolution,
 				cameraRendererShader = cameraRendererShader
 			};
+		}
+
+		if (postFXSettings != null)
+		{
+			postFXSettings = null;
+		}
+		if (cameraRendererShader != null)
+		{
+			cameraRendererShader = null;
 		}
 
 		return new CustomRenderPipeline(settings);
