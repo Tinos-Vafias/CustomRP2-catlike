@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgraded **Burst** to version 1.8.17.
 - Hidden deprecated settings in `CustomRenderPipelineAsset`.
 - Automatically set deprecated references to `null`.
+- Reduce tile data size based on visible light count.
 
 ### Deprecated
 - Lights-per-object drawing mode option is marked as deprecated.
