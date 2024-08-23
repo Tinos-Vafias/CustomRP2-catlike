@@ -17,6 +17,8 @@ public class CustomRenderPipelineSettings
 
 	public bool useSRPBatcher = true;
 
+	public ForwardPlusSettings forwardPlus;
+
 	public ShadowSettings shadows;
 
 	public PostFXSettings postFXSettings;

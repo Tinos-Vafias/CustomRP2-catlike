@@ -28,7 +28,6 @@ MonoBehaviour:
         subpixelBlending: 0.75
         quality: 2
     useSRPBatcher: 1
-    useLightsPerObject: 0
     shadows:
       maxDistance: 30
       distanceFade: 0.184
@@ -50,6 +49,7 @@ MonoBehaviour:
       type: 3}
     cameraDebuggerShader: {fileID: 4800000, guid: 68fa7320a4e9b45c9b18170c999fe380,
       type: 3}
+    useLightsPerObject: 0
   cameraBuffer:
     allowHDR: 1
     copyColor: 1
@@ -81,7 +81,6 @@ MonoBehaviour:
     other:
       atlasSize: 1024
       filter: 2
-  postFXSettings: {fileID: 11400000, guid: 2e703c10311224205856a15ca4e1b1c0, type: 2}
+  postFXSettings: {fileID: 0}
   colorLUTResolution: 32
-  cameraRendererShader: {fileID: 4800000, guid: 8ddf7a135e9224bf68caaacdb35c85f0,
-    type: 3}
+  cameraRendererShader: {fileID: 0}

@@ -15,8 +15,7 @@ public partial class LightingPass
 		maxDirectionalLightCount = 4,
 		maxOtherLightCount = 128,
 		maxLightsPerTile = 31,
-		tileDataSize = maxLightsPerTile + 1,
-		tileScreenPixelSize = 64;
+		tileDataSize = maxLightsPerTile + 1;
 
 	static readonly GlobalKeyword lightsPerObjectKeyword =
 		GlobalKeyword.Create("_LIGHTS_PER_OBJECT");
@@ -61,6 +60,7 @@ public partial class LightingPass
 	void Setup(
 		CullingResults cullingResults,
 		Vector2Int attachmentSize,
+		ForwardPlusSettings forwardPlusSettings,
 		ShadowSettings shadowSettings,
 		bool useLightsPerObject,
 		int renderingLayerMask)
@@ -71,6 +71,8 @@ public partial class LightingPass
 
 		if (!useLightsPerObject)
 		{
+			float tileScreenPixelSize = forwardPlusSettings.tileSize == 0 ?
+				64f : (float)forwardPlusSettings.tileSize;
 			lightBounds = new NativeArray<float4>(
 				maxOtherLightCount, Allocator.TempJob,
 				NativeArrayOptions.UninitializedMemory);
@@ -220,13 +222,15 @@ public partial class LightingPass
 		RenderGraph renderGraph,
 		CullingResults cullingResults,
 		Vector2Int attachmentSize,
+		ForwardPlusSettings forwardPlusSettings,
 		ShadowSettings shadowSettings,
 		bool useLightsPerObject,
 		int renderingLayerMask)
 	{
 		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
 			sampler.name, out LightingPass pass, sampler);
-		pass.Setup(cullingResults, attachmentSize, shadowSettings,
+		pass.Setup(cullingResults, attachmentSize,
+			forwardPlusSettings, shadowSettings,
 			useLightsPerObject, renderingLayerMask);
 		pass.directionalLightDataBuffer = builder.WriteComputeBuffer(
 			renderGraph.CreateComputeBuffer(new ComputeBufferDesc

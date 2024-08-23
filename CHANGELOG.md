@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Forward Plus setting for tile size.
+
 ### Changed
 
 - Upgraded **Unity** to version 2022.3.43f1.

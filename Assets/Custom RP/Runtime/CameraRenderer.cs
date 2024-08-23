@@ -126,7 +126,7 @@ public class CameraRenderer
 
 			LightResources lightResources = LightingPass.Record(
 				renderGraph, cullingResults, bufferSize,
-				shadowSettings, useLightsPerObject,
+				settings.forwardPlus, shadowSettings, useLightsPerObject,
 				cameraSettings.maskLights ? cameraSettings.renderingLayerMask :
 				-1);
 
