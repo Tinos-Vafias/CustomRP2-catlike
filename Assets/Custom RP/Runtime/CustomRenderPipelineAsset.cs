@@ -7,7 +7,6 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 	[SerializeField]
 	CustomRenderPipelineSettings settings;
 
-	[Header("Deprecated Settings")]
 	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	CameraBufferSettings cameraBuffer = new()
 	{

@@ -71,18 +71,18 @@ public partial class LightingPass
 
 		if (!useLightsPerObject)
 		{
-			maxLightsPerTile = forwardPlusSettings.maxLightsPerTile == 0 ?
+			maxLightsPerTile = forwardPlusSettings.maxLightsPerTile <= 0 ?
 				31 : forwardPlusSettings.maxLightsPerTile;
 			maxTileDataSize = maxLightsPerTile + 1;
-			float tileScreenPixelSize = forwardPlusSettings.tileSize == 0 ?
-				64f : (float)forwardPlusSettings.tileSize;
 			lightBounds = new NativeArray<float4>(
 				maxOtherLightCount, Allocator.TempJob,
 				NativeArrayOptions.UninitializedMemory);
+			float tileScreenPixelSize = forwardPlusSettings.tileSize <= 0 ?
+				64f : (float)forwardPlusSettings.tileSize;
 			screenUVToTileCoordinates.x =
-				attachmentSize.x / (float)tileScreenPixelSize;
+				attachmentSize.x / tileScreenPixelSize;
 			screenUVToTileCoordinates.y =
-				attachmentSize.y / (float)tileScreenPixelSize;
+				attachmentSize.y / tileScreenPixelSize;
 			tileCount.x = Mathf.CeilToInt(screenUVToTileCoordinates.x);
 			tileCount.y = Mathf.CeilToInt(screenUVToTileCoordinates.y);
 		}
@@ -104,7 +104,9 @@ public partial class LightingPass
 		NativeArray<int> indexMap = useLightsPerObject ?
 			cullingResults.GetLightIndexMap(Allocator.Temp) : default;
 		NativeArray<VisibleLight> visibleLights = cullingResults.visibleLights;
-		tileDataSize = Mathf.Min(maxTileDataSize, visibleLights.Length + 1);
+		int requiredMaxLightsPerTile = Mathf.Min(
+			maxLightsPerTile, visibleLights.Length);
+		tileDataSize = requiredMaxLightsPerTile + 1;
 		int i;
 		directionalLightCount = otherLightCount = 0;
 		for (i = 0; i < visibleLights.Length; i++)
@@ -176,7 +178,7 @@ public partial class LightingPass
 				tileScreenUVSize = float2(
 					1f / screenUVToTileCoordinates.x,
 					1f / screenUVToTileCoordinates.y),
-				maxLightsPerTile = maxLightsPerTile,
+				maxLightsPerTile = requiredMaxLightsPerTile,
 				tilesPerRow = tileCount.x,
 				tileDataSize = tileDataSize
 			}.ScheduleParallel(TileCount, tileCount.x, default);
