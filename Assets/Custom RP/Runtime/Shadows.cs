@@ -7,22 +7,30 @@ public partial class Shadows
 	const int maxShadowedDirLightCount = 4, maxShadowedOtherLightCount = 16;
 	const int maxCascades = 4;
 
-	static readonly GlobalKeyword[] directionalFilterKeywords = {
-		GlobalKeyword.Create("_DIRECTIONAL_PCF3"),
-		GlobalKeyword.Create("_DIRECTIONAL_PCF5"),
-		GlobalKeyword.Create("_DIRECTIONAL_PCF7"),
+	// static readonly GlobalKeyword[] directionalFilterKeywords = {
+	// 	GlobalKeyword.Create("_DIRECTIONAL_PCF3"),
+	// 	GlobalKeyword.Create("_DIRECTIONAL_PCF5"),
+	// 	GlobalKeyword.Create("_DIRECTIONAL_PCF7"),
+	// };
+
+	// static readonly GlobalKeyword[] otherFilterKeywords = {
+	// 	GlobalKeyword.Create("_OTHER_PCF3"),
+	// 	GlobalKeyword.Create("_OTHER_PCF5"),
+	// 	GlobalKeyword.Create("_OTHER_PCF7"),
+	// };
+
+	static readonly GlobalKeyword[] filterQualityKeywords = {
+		GlobalKeyword.Create("_SHADOW_FILTER_MEDIUM"),
+		GlobalKeyword.Create("_SHADOW_FILTER_HIGH"),
 	};
 
-	static readonly GlobalKeyword[] otherFilterKeywords = {
-		GlobalKeyword.Create("_OTHER_PCF3"),
-		GlobalKeyword.Create("_OTHER_PCF5"),
-		GlobalKeyword.Create("_OTHER_PCF7"),
-	};
+	// static readonly GlobalKeyword[] cascadeBlendKeywords = {
+	// 	GlobalKeyword.Create("_CASCADE_BLEND_SOFT"),
+	// 	GlobalKeyword.Create("_CASCADE_BLEND_DITHER"),
+	// };
 
-	static readonly GlobalKeyword[] cascadeBlendKeywords = {
-		GlobalKeyword.Create("_CASCADE_BLEND_SOFT"),
-		GlobalKeyword.Create("_CASCADE_BLEND_DITHER"),
-	};
+	static readonly GlobalKeyword softCascadeBlendKeyword =
+		GlobalKeyword.Create("_CASCADE_BLEND_SOFT");
 
 	static readonly GlobalKeyword[] shadowMaskKeywords = {
 		GlobalKeyword.Create("_SHADOW_MASK_ALWAYS"),
@@ -246,6 +254,7 @@ public partial class Shadows
 		{
 			RenderOtherShadows();
 		}
+		SetKeywords(filterQualityKeywords, (int)settings.filterQuality - 1);
 
 		buffer.SetGlobalBuffer(
 			directionalShadowCascadesId, directionalShadowCascadesBuffer);
@@ -296,10 +305,12 @@ public partial class Shadows
 		buffer.SetBufferData(
 			directionalShadowMatricesBuffer, directionalShadowMatrices,
 			0, 0, shadowedDirLightCount * settings.directional.cascadeCount);
-		SetKeywords(
-			directionalFilterKeywords, (int)settings.directional.filter - 1);
-		SetKeywords(
-			cascadeBlendKeywords, (int)settings.directional.cascadeBlend - 1);
+		// SetKeywords(
+		// 	directionalFilterKeywords, (int)settings.directional.filter - 1);
+		// SetKeywords(
+		// 	cascadeBlendKeywords, (int)settings.directional.cascadeBlend - 1);
+		buffer.SetKeyword(
+			softCascadeBlendKeyword, settings.directional.softCascadeBlend);
 		buffer.EndSample("Directional Shadows");
 		ExecuteBuffer();
 	}
@@ -331,7 +342,7 @@ public partial class Shadows
 			{
 				directionalShadowCascades[i] = new DirectionalShadowCascade(
 					splitData.cullingSphere,
-					tileSize, settings.directional.filter);
+					tileSize, settings.DirectionalFilterSize);
 			}
 			int tileIndex = tileOffset + i;
 			directionalShadowMatrices[tileIndex] = ConvertToAtlasMatrix(
@@ -379,7 +390,7 @@ public partial class Shadows
 		buffer.SetBufferData(
 			otherShadowDataBuffer, otherShadowData,
 			0, 0, shadowedOtherLightCount);
-		SetKeywords(otherFilterKeywords, (int)settings.other.filter - 1);
+		// SetKeywords(otherFilterKeywords, (int)settings.other.filter - 1);
 		buffer.EndSample("Other Shadows");
 		ExecuteBuffer();
 	}
@@ -398,7 +409,7 @@ public partial class Shadows
 			out Matrix4x4 projectionMatrix, out ShadowSplitData splitData);
 		shadowSettings.splitData = splitData;
 		float texelSize = 2f / (tileSize * projectionMatrix.m00);
-		float filterSize = texelSize * ((float)settings.other.filter + 1f);
+		float filterSize = texelSize * settings.OtherFilterSize;
 		float bias = light.normalBias * filterSize * 1.4142136f;
 		Vector2 offset = SetTileViewport(index, split, tileSize);
 		float tileScale = 1f / split;
@@ -424,7 +435,7 @@ public partial class Shadows
 			useRenderingLayerMaskTest = true
 		};
 		float texelSize = 2f / tileSize;
-		float filterSize = texelSize * ((float)settings.other.filter + 1f);
+		float filterSize = texelSize * settings.OtherFilterSize;
 		float bias = light.normalBias * filterSize * 1.4142136f;
 		float tileScale = 1f / split;
 		float fovBias =

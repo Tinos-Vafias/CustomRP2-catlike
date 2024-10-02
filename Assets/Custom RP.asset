@@ -32,17 +32,19 @@ MonoBehaviour:
       tileSize: 0
       maxLightsPerTile: 0
     shadows:
+      filterQuality: 1
       maxDistance: 30
       distanceFade: 0.184
       directional:
         atlasSize: 4096
-        filter: 2
         cascadeCount: 4
         cascadeRatio1: 0.3
         cascadeRatio2: 0.4
         cascadeRatio3: 0.5
         cascadeFade: 0.1
+        softCascadeBlend: 1
         cascadeBlend: 1
+        filter: 2
       other:
         atlasSize: 1024
         filter: 2
@@ -70,20 +72,22 @@ MonoBehaviour:
   useSRPBatcher: 1
   useLightsPerObject: 1
   shadows:
+    filterQuality: 1
     maxDistance: 30
     distanceFade: 0.1
     directional:
       atlasSize: 4096
-      filter: 2
       cascadeCount: 4
       cascadeRatio1: 0.3
       cascadeRatio2: 0.4
       cascadeRatio3: 0.5
       cascadeFade: 0.1
+      softCascadeBlend: 0
       cascadeBlend: 1
+      filter: 0
     other:
       atlasSize: 1024
-      filter: 2
+      filter: 0
   postFXSettings: {fileID: 0}
   colorLUTResolution: 32
   cameraRendererShader: {fileID: 0}
