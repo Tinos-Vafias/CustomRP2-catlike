@@ -33,7 +33,6 @@ public class CameraRenderer
 		CameraBufferSettings bufferSettings = settings.cameraBuffer;
 		PostFXSettings postFXSettings = settings.postFXSettings;
 		ShadowSettings shadowSettings = settings.shadows;
-		bool useLightsPerObject = settings.useLightsPerObject;
 
 		ProfilingSampler cameraSampler;
 		CameraSettings cameraSettings;
@@ -107,9 +106,6 @@ public class CameraRenderer
 		}
 
 		bufferSettings.fxaa.enabled &= cameraSettings.allowFXAA;
-		bool useIntermediateBuffer = useScaledRendering ||
-			useColorTexture || useDepthTexture || hasActivePostFX ||
-			!useLightsPerObject;
 
 		var renderGraphParameters = new RenderGraphParameters
 		{
@@ -126,17 +122,17 @@ public class CameraRenderer
 
 			LightResources lightResources = LightingPass.Record(
 				renderGraph, cullingResults, bufferSize,
-				settings.forwardPlus, shadowSettings, useLightsPerObject,
+				settings.forwardPlus, shadowSettings,
 				cameraSettings.maskLights ? cameraSettings.renderingLayerMask :
 				-1);
 
 			CameraRendererTextures textures = SetupPass.Record(
-				renderGraph, useIntermediateBuffer, useColorTexture,
-				useDepthTexture, bufferSettings.allowHDR, bufferSize, camera);
+				renderGraph, useColorTexture, useDepthTexture,
+				bufferSettings.allowHDR, bufferSize, camera);
 
 			GeometryPass.Record(
 				renderGraph, camera, cullingResults,
-				useLightsPerObject, cameraSettings.renderingLayerMask, true,
+				cameraSettings.renderingLayerMask, true,
 				textures, lightResources);
 
 			SkyboxPass.Record(renderGraph, camera, textures);
@@ -149,7 +145,7 @@ public class CameraRenderer
 
 			GeometryPass.Record(
 				renderGraph, camera, cullingResults,
-				useLightsPerObject, cameraSettings.renderingLayerMask, false,
+				cameraSettings.renderingLayerMask, false,
 				textures, lightResources);
 
 			UnsupportedShadersPass.Record(renderGraph, camera, cullingResults);
@@ -165,13 +161,12 @@ public class CameraRenderer
 					renderGraph, postFXStack, (int)settings.colorLUTResolution,
 					cameraSettings.keepAlpha, textures);
 			}
-			else if (useIntermediateBuffer)
+			else
 			{
 				FinalPass.Record(renderGraph, copier, textures);
 			}
 			DebugPass.Record(renderGraph, settings, camera, lightResources);
-			GizmosPass.Record(renderGraph, useIntermediateBuffer,
-				copier, textures);
+			GizmosPass.Record(renderGraph, copier, textures);
 		}
 		
 		context.ExecuteCommandBuffer(renderGraphParameters.commandBuffer);

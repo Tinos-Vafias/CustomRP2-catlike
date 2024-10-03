@@ -7,14 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Unified low/mid/high quality setting for shadow filtering.
+- Toggle to enable shadow cascade blending, otherwise dithering is used.
+
 ### Changed
 - Upgraded **Unity** to version 2022.3.48f1.
 - Shadows filter quality settings simplified to a single low/med/high option.
 - Cascade blend mode simplified to a single toggle for soft vs. dithering.
+- Rendering is always done to an intermediate texture.
 
 ### Deprecated
 - Seperate filter quality settings for directional and other shadows.
 - Cascade blend mode with three options, replaced with a toggle.
+
+### Removed
+- Lights-per-object lighting method.
 
 ## [3.1.0] - 2024-08-27
 

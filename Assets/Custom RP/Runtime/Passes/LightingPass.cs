@@ -15,9 +15,6 @@ public partial class LightingPass
 		maxDirectionalLightCount = 4,
 		maxOtherLightCount = 128;
 
-	static readonly GlobalKeyword lightsPerObjectKeyword =
-		GlobalKeyword.Create("_LIGHTS_PER_OBJECT");
-
 	static readonly int
 		directionalLightCountId = Shader.PropertyToID("_DirectionalLightCount"),
 		directionalLightDataId = Shader.PropertyToID("_DirectionalLightData"),
@@ -41,8 +38,6 @@ public partial class LightingPass
 
 	int directionalLightCount, otherLightCount;
 
-	bool useLightsPerObject;
-
 	NativeArray<float4> lightBounds;
 
 	NativeArray<int> tileData;
@@ -62,47 +57,37 @@ public partial class LightingPass
 		Vector2Int attachmentSize,
 		ForwardPlusSettings forwardPlusSettings,
 		ShadowSettings shadowSettings,
-		bool useLightsPerObject,
 		int renderingLayerMask)
 	{
 		this.cullingResults = cullingResults;
-		this.useLightsPerObject = useLightsPerObject;
 		shadows.Setup(cullingResults, shadowSettings);
 
-		if (!useLightsPerObject)
-		{
-			maxLightsPerTile = forwardPlusSettings.maxLightsPerTile <= 0 ?
-				31 : forwardPlusSettings.maxLightsPerTile;
-			maxTileDataSize = maxLightsPerTile + 1;
-			lightBounds = new NativeArray<float4>(
-				maxOtherLightCount, Allocator.TempJob,
-				NativeArrayOptions.UninitializedMemory);
-			float tileScreenPixelSize = forwardPlusSettings.tileSize <= 0 ?
-				64f : (float)forwardPlusSettings.tileSize;
-			screenUVToTileCoordinates.x =
-				attachmentSize.x / tileScreenPixelSize;
-			screenUVToTileCoordinates.y =
-				attachmentSize.y / tileScreenPixelSize;
-			tileCount.x = Mathf.CeilToInt(screenUVToTileCoordinates.x);
-			tileCount.y = Mathf.CeilToInt(screenUVToTileCoordinates.y);
-		}
+		maxLightsPerTile = forwardPlusSettings.maxLightsPerTile <= 0 ?
+			31 : forwardPlusSettings.maxLightsPerTile;
+		maxTileDataSize = maxLightsPerTile + 1;
+		lightBounds = new NativeArray<float4>(
+			maxOtherLightCount, Allocator.TempJob,
+			NativeArrayOptions.UninitializedMemory);
+		float tileScreenPixelSize = forwardPlusSettings.tileSize <= 0 ?
+			64f : (float)forwardPlusSettings.tileSize;
+		screenUVToTileCoordinates.x =
+			attachmentSize.x / tileScreenPixelSize;
+		screenUVToTileCoordinates.y =
+			attachmentSize.y / tileScreenPixelSize;
+		tileCount.x = Mathf.CeilToInt(screenUVToTileCoordinates.x);
+		tileCount.y = Mathf.CeilToInt(screenUVToTileCoordinates.y);
 
 		SetupLights(renderingLayerMask);
 	}
 
 	void SetupForwardPlus(int lightIndex, ref VisibleLight visibleLight)
 	{
-		if (!useLightsPerObject)
-		{
-			Rect r = visibleLight.screenRect;
-			lightBounds[lightIndex] = float4(r.xMin, r.yMin, r.xMax, r.yMax);
-		}
+		Rect r = visibleLight.screenRect;
+		lightBounds[lightIndex] = float4(r.xMin, r.yMin, r.xMax, r.yMax);
 	}
 
 	void SetupLights(int renderingLayerMask)
 	{
-		NativeArray<int> indexMap = useLightsPerObject ?
-			cullingResults.GetLightIndexMap(Allocator.Temp) : default;
 		NativeArray<VisibleLight> visibleLights = cullingResults.visibleLights;
 		int requiredMaxLightsPerTile = Mathf.Min(
 			maxLightsPerTile, visibleLights.Length);
@@ -111,7 +96,6 @@ public partial class LightingPass
 		directionalLightCount = otherLightCount = 0;
 		for (i = 0; i < visibleLights.Length; i++)
 		{
-			int newIndex = -1;
 			VisibleLight visibleLight = visibleLights[i];
 			Light light = visibleLight.light;
 			if ((light.renderingLayerMask & renderingLayerMask) != 0)
@@ -131,7 +115,6 @@ public partial class LightingPass
 					case LightType.Point:
 						if (otherLightCount < maxOtherLightCount)
 						{
-							newIndex = otherLightCount;
 							SetupForwardPlus(otherLightCount, ref visibleLight);
 							otherLightData[otherLightCount++] =
 								OtherLightData.CreatePointLight(
@@ -142,7 +125,6 @@ public partial class LightingPass
 					case LightType.Spot:
 						if (otherLightCount < maxOtherLightCount)
 						{
-							newIndex = otherLightCount;
 							SetupForwardPlus(otherLightCount, ref visibleLight);
 							otherLightData[otherLightCount++] =
 								OtherLightData.CreateSpotLight(
@@ -152,43 +134,27 @@ public partial class LightingPass
 						break;
 				}
 			}
-			if (useLightsPerObject)
-			{
-				indexMap[i] = newIndex;
-			}
 		}
 
-		if (useLightsPerObject)
+		tileData = new NativeArray<int>(
+			TileCount * tileDataSize, Allocator.TempJob);
+		forwardPlusJobHandle = new ForwardPlusTilesJob
 		{
-			for (; i < indexMap.Length; i++)
-			{
-				indexMap[i] = -1;
-			}
-			cullingResults.SetLightIndexMap(indexMap);
-			indexMap.Dispose();
-		}
-		else {
-			tileData = new NativeArray<int>(
-				TileCount * tileDataSize, Allocator.TempJob);
-			forwardPlusJobHandle = new ForwardPlusTilesJob
-			{
-				lightBounds = lightBounds,
-				tileData = tileData,
-				otherLightCount = otherLightCount,
-				tileScreenUVSize = float2(
-					1f / screenUVToTileCoordinates.x,
-					1f / screenUVToTileCoordinates.y),
-				maxLightsPerTile = requiredMaxLightsPerTile,
-				tilesPerRow = tileCount.x,
-				tileDataSize = tileDataSize
-			}.ScheduleParallel(TileCount, tileCount.x, default);
-		}
+			lightBounds = lightBounds,
+			tileData = tileData,
+			otherLightCount = otherLightCount,
+			tileScreenUVSize = float2(
+				1f / screenUVToTileCoordinates.x,
+				1f / screenUVToTileCoordinates.y),
+			maxLightsPerTile = requiredMaxLightsPerTile,
+			tilesPerRow = tileCount.x,
+			tileDataSize = tileDataSize
+		}.ScheduleParallel(TileCount, tileCount.x, default);
 	}
 
 	void Render(RenderGraphContext context)
 	{
 		CommandBuffer buffer = context.cmd;
-		buffer.SetKeyword(lightsPerObjectKeyword, useLightsPerObject);
 		buffer.SetGlobalInt(directionalLightCountId, directionalLightCount);
 		buffer.SetBufferData(
 			directionalLightDataBuffer, directionalLightData,
@@ -202,13 +168,6 @@ public partial class LightingPass
 		buffer.SetGlobalBuffer(otherLightDataId, otherLightDataBuffer);
 
 		shadows.Render(context);
-
-		if (useLightsPerObject)
-		{
-			context.renderContext.ExecuteCommandBuffer(buffer);
-			buffer.Clear();
-			return;
-		}
 
 		forwardPlusJobHandle.Complete();
 		buffer.SetBufferData(
@@ -230,14 +189,12 @@ public partial class LightingPass
 		Vector2Int attachmentSize,
 		ForwardPlusSettings forwardPlusSettings,
 		ShadowSettings shadowSettings,
-		bool useLightsPerObject,
 		int renderingLayerMask)
 	{
 		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
 			sampler.name, out LightingPass pass, sampler);
 		pass.Setup(cullingResults, attachmentSize,
-			forwardPlusSettings, shadowSettings,
-			useLightsPerObject, renderingLayerMask);
+			forwardPlusSettings, shadowSettings, renderingLayerMask);
 		pass.directionalLightDataBuffer = builder.WriteComputeBuffer(
 			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
 			{
@@ -252,16 +209,13 @@ public partial class LightingPass
 				count = maxOtherLightCount,
 				stride = OtherLightData.stride
 			}));
-		if (!useLightsPerObject)
-		{
-			pass.tilesBuffer = builder.WriteComputeBuffer(
-				renderGraph.CreateComputeBuffer(new ComputeBufferDesc
-				{
-					name = "Forward+ Tiles",
-					count = pass.TileCount * pass.maxTileDataSize,
-					stride = 4
-				}));
-		}
+		pass.tilesBuffer = builder.WriteComputeBuffer(
+			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+			{
+				name = "Forward+ Tiles",
+				count = pass.TileCount * pass.maxTileDataSize,
+				stride = 4
+			}));
 		builder.SetRenderFunc<LightingPass>(
 			static (pass, context) => pass.Render(context));
 		builder.AllowPassCulling(false);

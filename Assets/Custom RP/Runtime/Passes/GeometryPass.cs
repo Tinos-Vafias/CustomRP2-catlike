@@ -27,7 +27,6 @@ public class GeometryPass
 		RenderGraph renderGraph,
 		Camera camera,
 		CullingResults cullingResults,
-		bool useLightsPerObject,
 		int renderingLayerMask,
 		bool opaque,
 		in CameraRendererTextures textures,
@@ -51,10 +50,7 @@ public class GeometryPass
 					PerObjectData.LightProbe |
 					PerObjectData.OcclusionProbe |
 					PerObjectData.LightProbeProxyVolume |
-					PerObjectData.OcclusionProbeProxyVolume |
-					(useLightsPerObject ?
-						PerObjectData.LightData | PerObjectData.LightIndices :
-						PerObjectData.None),
+					PerObjectData.OcclusionProbeProxyVolume,
 				renderQueueRange = opaque ?
 					RenderQueueRange.opaque : RenderQueueRange.transparent,
 				renderingLayerMask = (uint)renderingLayerMask

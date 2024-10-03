@@ -8,8 +8,6 @@ public class GizmosPass
 #if UNITY_EDITOR
 	static readonly ProfilingSampler sampler = new("Gizmos");
 
-	bool requiresDepthCopy;
-
 	CameraRendererCopier copier;
 
 	TextureHandle depthAttachment;
@@ -18,13 +16,10 @@ public class GizmosPass
 	{
 		CommandBuffer buffer = context.cmd;
 		ScriptableRenderContext renderContext = context.renderContext;
-		if (requiresDepthCopy)
-		{
-			copier.CopyByDrawing(buffer, depthAttachment,
-				BuiltinRenderTextureType.CameraTarget, true);
-			renderContext.ExecuteCommandBuffer(buffer);
-			buffer.Clear();
-		}
+		copier.CopyByDrawing(buffer, depthAttachment,
+			BuiltinRenderTextureType.CameraTarget, true);
+		renderContext.ExecuteCommandBuffer(buffer);
+		buffer.Clear();
 		renderContext.DrawGizmos(copier.Camera, GizmoSubset.PreImageEffects);
 		renderContext.DrawGizmos(copier.Camera, GizmoSubset.PostImageEffects);
 	}
@@ -33,7 +28,6 @@ public class GizmosPass
 	[Conditional("UNITY_EDITOR")]
 	public static void Record(
 		RenderGraph renderGraph,
-		bool useIntermediateBuffer,
 		CameraRendererCopier copier,
 		in CameraRendererTextures textures)
 	{
@@ -42,13 +36,9 @@ public class GizmosPass
 		{
 			using RenderGraphBuilder builder = renderGraph.AddRenderPass(
 				sampler.name, out GizmosPass pass, sampler);
-			pass.requiresDepthCopy = useIntermediateBuffer;
 			pass.copier = copier;
-			if (useIntermediateBuffer)
-			{
-				pass.depthAttachment = builder.ReadTexture(
-					textures.depthAttachment);
-			}
+			pass.depthAttachment = builder.ReadTexture(
+				textures.depthAttachment);
 			builder.SetRenderFunc<GizmosPass>(
 				static (pass, context) => pass.Render(context));
 		}

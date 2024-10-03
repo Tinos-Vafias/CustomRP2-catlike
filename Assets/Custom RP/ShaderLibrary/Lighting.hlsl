@@ -33,29 +33,17 @@ float3 GetLighting(Fragment fragment, Surface surfaceWS, BRDF brdf, GI gi)
 		}
 	}
 	
-	#if defined(_LIGHTS_PER_OBJECT)
-		for (int j = 0; j < min(unity_LightData.y, 8); j++)
+	ForwardPlusTile tile = GetForwardPlusTile(fragment.screenUV);
+	int lastLightIndex = tile.GetLastLightIndexInTile();
+	for (int j = tile.GetFirstLightIndexInTile(); j <= lastLightIndex; j++)
+	{
+		Light light = GetOtherLight(
+			tile.GetLightIndex(j), surfaceWS, shadowData);
+		if (RenderingLayersOverlap(surfaceWS, light))
 		{
-			int lightIndex = unity_LightIndices[(uint)j / 4][(uint)j % 4];
-			Light light = GetOtherLight(lightIndex, surfaceWS, shadowData);
-			if (RenderingLayersOverlap(surfaceWS, light))
-			{
-				color += GetLighting(surfaceWS, brdf, light);
-			}
+			color += GetLighting(surfaceWS, brdf, light);
 		}
-	#else
-		ForwardPlusTile tile = GetForwardPlusTile(fragment.screenUV);
-		int lastLightIndex = tile.GetLastLightIndexInTile();
-		for (int j = tile.GetFirstLightIndexInTile(); j <= lastLightIndex; j++)
-		{
-			Light light = GetOtherLight(
-				tile.GetLightIndex(j), surfaceWS, shadowData);
-			if (RenderingLayersOverlap(surfaceWS, light))
-			{
-				color += GetLighting(surfaceWS, brdf, light);
-			}
-		}
-	#endif
+	}
 	return color;
 }
 
