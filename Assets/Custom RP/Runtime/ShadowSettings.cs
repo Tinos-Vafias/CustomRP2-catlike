@@ -44,8 +44,6 @@ public class ShadowSettings
 	{
 		public MapSize atlasSize;
 
-		// public FilterMode filter;
-
 		[Range(1, 4)]
 		public int cascadeCount;
 
@@ -73,7 +71,6 @@ public class ShadowSettings
 	public Directional directional = new()
 	{
 		atlasSize = MapSize._1024,
-		// filter = FilterMode.PCF2x2,
 		cascadeCount = 4,
 		cascadeRatio1 = 0.1f,
 		cascadeRatio2 = 0.25f,
@@ -93,7 +90,6 @@ public class ShadowSettings
 
 	public Other other = new()
 	{
-		atlasSize = MapSize._1024,
-		// filter = FilterMode.PCF2x2
+		atlasSize = MapSize._1024
 	};
 }

@@ -7,30 +7,13 @@ public partial class Shadows
 	const int maxShadowedDirLightCount = 4, maxShadowedOtherLightCount = 16;
 	const int maxCascades = 4;
 
-	// static readonly GlobalKeyword[] directionalFilterKeywords = {
-	// 	GlobalKeyword.Create("_DIRECTIONAL_PCF3"),
-	// 	GlobalKeyword.Create("_DIRECTIONAL_PCF5"),
-	// 	GlobalKeyword.Create("_DIRECTIONAL_PCF7"),
-	// };
-
-	// static readonly GlobalKeyword[] otherFilterKeywords = {
-	// 	GlobalKeyword.Create("_OTHER_PCF3"),
-	// 	GlobalKeyword.Create("_OTHER_PCF5"),
-	// 	GlobalKeyword.Create("_OTHER_PCF7"),
-	// };
-
 	static readonly GlobalKeyword[] filterQualityKeywords = {
 		GlobalKeyword.Create("_SHADOW_FILTER_MEDIUM"),
 		GlobalKeyword.Create("_SHADOW_FILTER_HIGH"),
 	};
 
-	// static readonly GlobalKeyword[] cascadeBlendKeywords = {
-	// 	GlobalKeyword.Create("_CASCADE_BLEND_SOFT"),
-	// 	GlobalKeyword.Create("_CASCADE_BLEND_DITHER"),
-	// };
-
 	static readonly GlobalKeyword softCascadeBlendKeyword =
-		GlobalKeyword.Create("_CASCADE_BLEND_SOFT");
+		GlobalKeyword.Create("_SOFT_CASCADE_BLEND");
 
 	static readonly GlobalKeyword[] shadowMaskKeywords = {
 		GlobalKeyword.Create("_SHADOW_MASK_ALWAYS"),
@@ -305,10 +288,6 @@ public partial class Shadows
 		buffer.SetBufferData(
 			directionalShadowMatricesBuffer, directionalShadowMatrices,
 			0, 0, shadowedDirLightCount * settings.directional.cascadeCount);
-		// SetKeywords(
-		// 	directionalFilterKeywords, (int)settings.directional.filter - 1);
-		// SetKeywords(
-		// 	cascadeBlendKeywords, (int)settings.directional.cascadeBlend - 1);
 		buffer.SetKeyword(
 			softCascadeBlendKeyword, settings.directional.softCascadeBlend);
 		buffer.EndSample("Directional Shadows");
@@ -390,7 +369,6 @@ public partial class Shadows
 		buffer.SetBufferData(
 			otherShadowDataBuffer, otherShadowData,
 			0, 0, shadowedOtherLightCount);
-		// SetKeywords(otherFilterKeywords, (int)settings.other.filter - 1);
 		buffer.EndSample("Other Shadows");
 		ExecuteBuffer();
 	}
