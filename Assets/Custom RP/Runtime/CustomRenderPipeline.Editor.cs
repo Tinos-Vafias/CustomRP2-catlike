@@ -44,7 +44,7 @@ public partial class CustomRenderPipeline
 						AngularFalloffType.AnalyticAndInnerAngle;
 					lightData.Init(ref spotLight);
 					break;
-				case LightType.Area:
+				case LightType.Rectangle:
 					var rectangleLight = new RectangleLight();
 					LightmapperUtils.Extract(light, ref rectangleLight);
 					rectangleLight.mode = LightMode.Baked;

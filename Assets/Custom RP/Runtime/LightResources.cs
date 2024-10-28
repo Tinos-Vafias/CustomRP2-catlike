@@ -1,16 +1,16 @@
-﻿using UnityEngine.Experimental.Rendering.RenderGraphModule;
+﻿using UnityEngine.Rendering.RenderGraphModule;
 
 public readonly ref struct LightResources
 {
-	public readonly ComputeBufferHandle
+	public readonly BufferHandle
 		directionalLightDataBuffer, otherLightDataBuffer, tilesBuffer;
 	
 	public readonly ShadowResources shadowResources;
 
 	public LightResources(
-		ComputeBufferHandle directionalLightDataBuffer,
-		ComputeBufferHandle otherLightDataBuffer,
-		ComputeBufferHandle tilesBuffer,
+		BufferHandle directionalLightDataBuffer,
+		BufferHandle otherLightDataBuffer,
+		BufferHandle tilesBuffer,
 		ShadowResources shadowResources)
 	{
 		this.directionalLightDataBuffer = directionalLightDataBuffer;

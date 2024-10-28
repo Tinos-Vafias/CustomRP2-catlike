@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
-using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 
 public class CameraRenderer
 {
@@ -115,10 +115,9 @@ public class CameraRenderer
 			rendererListCulling = true,
 			scriptableRenderContext = context
 		};
-		using (renderGraph.RecordAndExecute(renderGraphParameters))
+		renderGraph.BeginRecording(renderGraphParameters);
+		using (new RenderGraphProfilingScope(renderGraph, cameraSampler))
 		{
-			using var _ = new RenderGraphProfilingScope(
-				renderGraph, cameraSampler);
 
 			LightResources lightResources = LightingPass.Record(
 				renderGraph, cullingResults, bufferSize,
@@ -168,6 +167,7 @@ public class CameraRenderer
 			DebugPass.Record(renderGraph, settings, camera, lightResources);
 			GizmosPass.Record(renderGraph, copier, textures);
 		}
+		renderGraph.EndRecordingAndExecute();
 		
 		context.ExecuteCommandBuffer(renderGraphParameters.commandBuffer);
 		context.Submit();

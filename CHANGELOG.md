@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Upgraded **Unity** to version 6000.0.24f1.
+- Upgraded **Burst** to version 1.8.18.
+- Upgraded **Core RP Library** to version 17.0.3.
+- Upgraded **Mathematics** to version 1.3.2.
+- Upgraded **Unity UI** to version 2.0.0.
+- Removed newly-added **Multiplayer Center** package.
+- Adapted code to work with Unity 6. Initially removing all compiler errors and making sure everything still functions.
+- Rebaked scene lighting assets.
+
 ## [3.2.0] - 2024-10-10
 
 ### Added

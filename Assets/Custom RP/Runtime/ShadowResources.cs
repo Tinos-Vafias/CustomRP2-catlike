@@ -1,10 +1,10 @@
-﻿using UnityEngine.Experimental.Rendering.RenderGraphModule;
+﻿using UnityEngine.Rendering.RenderGraphModule;
 
 public readonly ref struct ShadowResources
 {
 	public readonly TextureHandle directionalAtlas, otherAtlas;
 
-	public readonly ComputeBufferHandle
+	public readonly BufferHandle
 		directionalShadowCascadesBuffer,
 		directionalShadowMatricesBuffer,
 		otherShadowDataBuffer;
@@ -12,9 +12,9 @@ public readonly ref struct ShadowResources
 	public ShadowResources(
 		TextureHandle directionalAtlas,
 		TextureHandle otherAtlas,
-		ComputeBufferHandle directionalShadowCascadesBuffer,
-		ComputeBufferHandle directionalShadowMatricesBuffer,
-		ComputeBufferHandle otherShadowDataBuffer)
+		BufferHandle directionalShadowCascadesBuffer,
+		BufferHandle directionalShadowMatricesBuffer,
+		BufferHandle otherShadowDataBuffer)
 	{
 		this.directionalAtlas = directionalAtlas;
 		this.otherAtlas = otherAtlas;

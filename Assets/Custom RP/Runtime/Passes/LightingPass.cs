@@ -2,8 +2,8 @@
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 
 using static Unity.Mathematics.math;
 
@@ -29,7 +29,7 @@ public partial class LightingPass
 	static readonly OtherLightData[] otherLightData =
 		new OtherLightData[maxOtherLightCount];
 
-	ComputeBufferHandle
+	BufferHandle
 		directionalLightDataBuffer, otherLightDataBuffer, tilesBuffer;
 
 	CullingResults cullingResults;
@@ -195,26 +195,25 @@ public partial class LightingPass
 			sampler.name, out LightingPass pass, sampler);
 		pass.Setup(cullingResults, attachmentSize,
 			forwardPlusSettings, shadowSettings, renderingLayerMask);
-		pass.directionalLightDataBuffer = builder.WriteComputeBuffer(
-			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+		
+		pass.directionalLightDataBuffer =
+			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+				maxDirectionalLightCount, DirectionalLightData.stride)
 			{
-				name = "Directional Light Data",
-				count = maxDirectionalLightCount,
-				stride = DirectionalLightData.stride
+				name = "Directional Light Data"
 			}));
-		pass.otherLightDataBuffer = builder.WriteComputeBuffer(
-			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+		pass.otherLightDataBuffer =
+			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+				maxOtherLightCount, OtherLightData.stride)
 			{
-				name = "Other Light Data",
-				count = maxOtherLightCount,
-				stride = OtherLightData.stride
+				name = "Other Light Data"
 			}));
-		pass.tilesBuffer = builder.WriteComputeBuffer(
-			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+		pass.tilesBuffer =
+			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+				pass.TileCount * pass.maxTileDataSize, 4
+			)
 			{
-				name = "Forward+ Tiles",
-				count = pass.TileCount * pass.maxTileDataSize,
-				stride = 4
+				name = "Forward+ Tiles"
 			}));
 		builder.SetRenderFunc<LightingPass>(
 			static (pass, context) => pass.Render(context));

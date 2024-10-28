@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
-using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 
 public partial class Shadows
 {
@@ -80,7 +80,7 @@ public partial class Shadows
 
 	TextureHandle directionalAtlas, otherAtlas;
 
-	ComputeBufferHandle
+	BufferHandle
 		directionalShadowCascadesBuffer,
 		directionalShadowMatricesBuffer,
 		otherShadowDataBuffer;
@@ -185,20 +185,18 @@ public partial class Shadows
 			builder.WriteTexture(renderGraph.CreateTexture(desc)) :
 			renderGraph.defaultResources.defaultShadowTexture;
 
-		directionalShadowCascadesBuffer = builder.WriteComputeBuffer(
-			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+		directionalShadowCascadesBuffer =
+			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+				maxCascades, DirectionalShadowCascade.stride)
 			{
-				name = "Shadow Cascades",
-				stride = DirectionalShadowCascade.stride,
-				count = maxCascades
+				name = "Shadow Cascades"
 			}));
 
-		directionalShadowMatricesBuffer = builder.WriteComputeBuffer(
-			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+		directionalShadowMatricesBuffer =
+			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+				maxShadowedDirLightCount * maxCascades, 4 * 16)
 			{
-				name = "Directional Shadow Matrices",
-				stride = 4 * 16,
-				count = maxShadowedDirLightCount * maxCascades
+				name = "Directional Shadow Matrices"
 			}));
 
 		atlasSize = (int)settings.other.atlasSize;
@@ -208,12 +206,11 @@ public partial class Shadows
 			builder.WriteTexture(renderGraph.CreateTexture(desc)) :
 			renderGraph.defaultResources.defaultShadowTexture;
 
-		otherShadowDataBuffer = builder.WriteComputeBuffer(
-			renderGraph.CreateComputeBuffer(new ComputeBufferDesc
+		otherShadowDataBuffer =
+			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+				maxShadowedOtherLightCount, OtherShadowData.stride)
 			{
-				name = "Other Shadow Data",
-				stride = OtherShadowData.stride,
-				count = maxShadowedOtherLightCount
+				name = "Other Shadow Data"
 			}));
 
 		return new ShadowResources(

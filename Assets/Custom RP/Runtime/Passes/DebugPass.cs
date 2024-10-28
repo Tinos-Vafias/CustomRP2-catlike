@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using UnityEngine;
-using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 
 public class DebugPass
 {
@@ -20,7 +20,7 @@ public class DebugPass
 		{
 			using RenderGraphBuilder builder = renderGraph.AddRenderPass(
 				sampler.name, out DebugPass pass, sampler);
-			builder.ReadComputeBuffer(lightData.tilesBuffer);
+			builder.ReadBuffer(lightData.tilesBuffer);
 			builder.SetRenderFunc<DebugPass>(
 				static (pass, context) => CameraDebugger.Render(context));
 		}

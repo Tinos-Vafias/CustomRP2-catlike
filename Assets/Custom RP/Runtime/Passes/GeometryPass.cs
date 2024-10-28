@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
-using UnityEngine.Experimental.Rendering.RenderGraphModule;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.RendererUtils;
 
 public class GeometryPass
@@ -70,20 +70,19 @@ public class GeometryPass
 			}
 		}
 		
-		builder.ReadComputeBuffer(lightData.directionalLightDataBuffer);
-		builder.ReadComputeBuffer(lightData.otherLightDataBuffer);
-		if (lightData.tilesBuffer.IsValid())
+		builder.ReadBuffer(lightData.directionalLightDataBuffer);
+		builder.ReadBuffer(lightData.otherLightDataBuffer);
+		if (lightData.tilesBuffer.IsValid()) // TODO: Check if this check is still needed.
 		{
-			builder.ReadComputeBuffer(lightData.tilesBuffer);
+			builder.ReadBuffer(lightData.tilesBuffer);
 		}
 		builder.ReadTexture(lightData.shadowResources.directionalAtlas);
 		builder.ReadTexture(lightData.shadowResources.otherAtlas);
-		builder.ReadComputeBuffer(
+		builder.ReadBuffer(
 			lightData.shadowResources.directionalShadowCascadesBuffer);
-		builder.ReadComputeBuffer(
+		builder.ReadBuffer(
 			lightData.shadowResources.directionalShadowMatricesBuffer);
-		builder.ReadComputeBuffer(
-			lightData.shadowResources.otherShadowDataBuffer);
+		builder.ReadBuffer(lightData.shadowResources.otherShadowDataBuffer);
 
 		builder.SetRenderFunc<GeometryPass>(
 			static (pass, context) => pass.Render(context));
