@@ -27,7 +27,7 @@ public class GeometryPass
 		RenderGraph renderGraph,
 		Camera camera,
 		CullingResults cullingResults,
-		int renderingLayerMask,
+		uint renderingLayerMask,
 		bool opaque,
 		in CameraRendererTextures textures,
 		in LightResources lightData)
@@ -53,7 +53,7 @@ public class GeometryPass
 					PerObjectData.OcclusionProbeProxyVolume,
 				renderQueueRange = opaque ?
 					RenderQueueRange.opaque : RenderQueueRange.transparent,
-				renderingLayerMask = (uint)renderingLayerMask
+				renderingLayerMask = renderingLayerMask
 			}));
 
 		builder.ReadWriteTexture(textures.colorAttachment);

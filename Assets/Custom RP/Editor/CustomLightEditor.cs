@@ -1,25 +1,15 @@
 ﻿using UnityEngine;
 using UnityEditor;
+using UnityEngine.Rendering;
 
 [CanEditMultipleObjects]
-[CustomEditorForRenderPipeline(
-	typeof(Light), typeof(CustomRenderPipelineAsset))]
+[CustomEditor(typeof(Light))]
+[SupportedOnRenderPipeline(typeof(CustomRenderPipelineAsset))]
 public class CustomLightEditor : LightEditor
 {
-	const string
-		warningOnlyShadows = "Culling Mask only affects shadows.",
-		warningOnlyShadowsLightsPerObject =
-			"Culling Mask only affects shadow unless Lights Per Objects is on.";
-
-	static readonly GUIContent renderingLayerMaskLabel =
-		new("Rendering Layer Mask", "Functional version of above property.");
-
 	public override void OnInspectorGUI()
 	{
 		base.OnInspectorGUI();
-		RenderingLayerMaskDrawer.Draw(
-			settings.renderingLayerMask, renderingLayerMaskLabel
-		);
 		
 		if (!settings.lightType.hasMultipleDifferentValues &&
 			(LightType)settings.lightType.enumValueIndex == LightType.Spot)
@@ -33,9 +23,7 @@ public class CustomLightEditor : LightEditor
 		if (light.cullingMask != -1)
 		{
 			EditorGUILayout.HelpBox(
-				light.type == LightType.Directional ?
-					warningOnlyShadows : warningOnlyShadowsLightsPerObject,
-				MessageType.Warning);
+				"Culling Mask only affects shadows.", MessageType.Warning);
 		}
 	}
 }

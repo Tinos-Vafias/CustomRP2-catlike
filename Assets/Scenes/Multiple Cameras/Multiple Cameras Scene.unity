@@ -3400,7 +3400,10 @@ MonoBehaviour:
   settings:
     copyColor: 0
     copyDepth: 0
-    renderingLayerMask: 8
+    renderingLayerMask: 0
+    newRenderingLayerMask:
+      serializedVersion: 0
+      m_Bits: 8
     maskLights: 1
     renderScaleMode: 0
     renderScale: 1
@@ -3576,7 +3579,10 @@ MonoBehaviour:
   settings:
     copyColor: 0
     copyDepth: 0
-    renderingLayerMask: 5
+    renderingLayerMask: 0
+    newRenderingLayerMask:
+      serializedVersion: 0
+      m_Bits: 5
     maskLights: 1
     renderScaleMode: 0
     renderScale: 1
@@ -6322,7 +6328,10 @@ MonoBehaviour:
   settings:
     copyColor: 0
     copyDepth: 0
-    renderingLayerMask: 3
+    renderingLayerMask: 0
+    newRenderingLayerMask:
+      serializedVersion: 0
+      m_Bits: 3
     maskLights: 1
     renderScaleMode: 0
     renderScale: 1
@@ -6781,7 +6790,10 @@ MonoBehaviour:
   settings:
     copyColor: 0
     copyDepth: 0
-    renderingLayerMask: 80
+    renderingLayerMask: 0
+    newRenderingLayerMask:
+      serializedVersion: 0
+      m_Bits: 80
     maskLights: 1
     renderScaleMode: 0
     renderScale: 1
@@ -9857,7 +9869,10 @@ MonoBehaviour:
   settings:
     copyColor: 0
     copyDepth: 0
-    renderingLayerMask: 49
+    renderingLayerMask: 0
+    newRenderingLayerMask:
+      serializedVersion: 0
+      m_Bits: 49
     maskLights: 1
     renderScaleMode: 0
     renderScale: 1
@@ -10448,7 +10463,10 @@ MonoBehaviour:
   settings:
     copyColor: 1
     copyDepth: 1
-    renderingLayerMask: -1
+    renderingLayerMask: 0
+    newRenderingLayerMask:
+      serializedVersion: 0
+      m_Bits: 4294967295
     maskLights: 0
     renderScaleMode: 0
     renderScale: 1

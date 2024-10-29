@@ -3909,7 +3909,10 @@ MonoBehaviour:
   settings:
     copyColor: 0
     copyDepth: 0
-    renderingLayerMask: -1
+    renderingLayerMask: 0
+    newRenderingLayerMask:
+      serializedVersion: 0
+      m_Bits: 4294967295
     maskLights: 0
     renderScaleMode: 0
     renderScale: 1

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 [CreateAssetMenu(menuName = "Rendering/Custom Render Pipeline")]
-public partial class CustomRenderPipelineAsset : RenderPipelineAsset
+public class CustomRenderPipelineAsset : RenderPipelineAsset
 {
 	[SerializeField]
 	CustomRenderPipelineSettings settings;

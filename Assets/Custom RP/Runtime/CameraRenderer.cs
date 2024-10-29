@@ -47,6 +47,19 @@ public class CameraRenderer
 			cameraSettings = defaultCameraSettings;
 		}
 
+#if UNITY_EDITOR
+		if (cameraSettings.renderingLayerMask != 0)
+		{
+			// Migrate camera settings to new rendering layer mask.
+			cameraSettings.newRenderingLayerMask =
+				(uint)cameraSettings.renderingLayerMask;
+			cameraSettings.renderingLayerMask = 0;
+			UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
+				UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene()
+			);
+		}
+#endif
+
 		bool useColorTexture, useDepthTexture;
 		if (camera.cameraType == CameraType.Reflection)
 		{
@@ -122,8 +135,8 @@ public class CameraRenderer
 			LightResources lightResources = LightingPass.Record(
 				renderGraph, cullingResults, bufferSize,
 				settings.forwardPlus, shadowSettings,
-				cameraSettings.maskLights ? cameraSettings.renderingLayerMask :
-				-1);
+				cameraSettings.maskLights ?
+					cameraSettings.newRenderingLayerMask : -1);
 
 			CameraRendererTextures textures = SetupPass.Record(
 				renderGraph, useColorTexture, useDepthTexture,
@@ -131,7 +144,7 @@ public class CameraRenderer
 
 			GeometryPass.Record(
 				renderGraph, camera, cullingResults,
-				cameraSettings.renderingLayerMask, true,
+				cameraSettings.newRenderingLayerMask, true,
 				textures, lightResources);
 
 			SkyboxPass.Record(renderGraph, camera, textures);
@@ -144,7 +157,7 @@ public class CameraRenderer
 
 			GeometryPass.Record(
 				renderGraph, camera, cullingResults,
-				cameraSettings.renderingLayerMask, false,
+				cameraSettings.newRenderingLayerMask, false,
 				textures, lightResources);
 
 			UnsupportedShadersPass.Record(renderGraph, camera, cullingResults);
