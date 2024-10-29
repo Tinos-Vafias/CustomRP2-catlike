@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -39,6 +40,16 @@ public partial class CustomRenderPipelineAsset : RenderPipelineAsset
 
 	[SerializeField, Tooltip("Moved to settings."), HideInInspector]
 	Shader cameraRendererShader = default;
+
+	/// <summary>
+	/// Resolve warning: You must either inherit from RenderPipelineAsset<TRenderPipeline> or override pipelineType property.
+	/// </summary>
+	public override Type pipelineType => typeof(CustomRenderPipeline);
+
+	/// <summary>
+	/// Resolve warning: The property renderPipelineShaderTag has not been overridden. At build time, any shader variants that use any RenderPipeline tag will be stripped.
+	/// </summary>
+	public override string renderPipelineShaderTag => string.Empty;
 
 	protected override RenderPipeline CreatePipeline()
 	{
