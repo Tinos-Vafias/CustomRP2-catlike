@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Linq;
+using Unity.Collections;
+using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 
@@ -6,6 +8,7 @@ public partial class Shadows
 {
 	const int maxShadowedDirLightCount = 4, maxShadowedOtherLightCount = 16;
 	const int maxCascades = 4;
+	const int maxTilesPerLight = 6;
 
 	static readonly GlobalKeyword[] filterQualityKeywords = {
 		GlobalKeyword.Create("_SHADOW_FILTER_MEDIUM"),
@@ -68,8 +71,6 @@ public partial class Shadows
 
 	CommandBuffer buffer;
 
-	ScriptableRenderContext context;
-
 	CullingResults cullingResults;
 
 	ShadowSettings settings;
@@ -85,12 +86,34 @@ public partial class Shadows
 		directionalShadowMatricesBuffer,
 		otherShadowDataBuffer;
 
+	NativeArray<LightShadowCasterCullingInfo> cullingInfoPerLight;
+
+	NativeArray<ShadowSplitData> shadowSplitDataPerLight;
+
+	struct RenderInfo
+	{
+		public RendererListHandle handle;
+
+		public Matrix4x4 view, projection;
+	}
+
+	RenderInfo[]
+		directionalRenderInfo =
+			new RenderInfo[maxShadowedDirLightCount * maxCascades],
+		otherRenderInfo =
+			new RenderInfo[maxShadowedOtherLightCount * maxTilesPerLight];
+
 	public void Setup(CullingResults cullingResults, ShadowSettings settings)
 	{
 		this.cullingResults = cullingResults;
 		this.settings = settings;
 		shadowedDirLightCount = shadowedOtherLightCount = 0;
 		useShadowMask = false;
+		cullingInfoPerLight = new NativeArray<LightShadowCasterCullingInfo>(
+			cullingResults.visibleLights.Length, Allocator.Temp);
+		shadowSplitDataPerLight = new NativeArray<ShadowSplitData>(
+			cullingInfoPerLight.Length * maxTilesPerLight,
+			Allocator.Temp, NativeArrayOptions.UninitializedMemory);
 	}
 
 	public Vector4 ReserveDirectionalShadows(Light light, int visibleLightIndex)
@@ -172,7 +195,8 @@ public partial class Shadows
 
 	public ShadowResources GetResources(
 		RenderGraph renderGraph,
-		RenderGraphBuilder builder)
+		RenderGraphBuilder builder,
+		ScriptableRenderContext context)
 	{
 		int atlasSize = (int)settings.directional.atlasSize;
 		var desc = new TextureDesc(atlasSize, atlasSize)
@@ -213,6 +237,8 @@ public partial class Shadows
 				name = "Other Shadow Data"
 			}));
 
+		BuildRendererLists(renderGraph, builder, context);
+
 		return new ShadowResources(
 			directionalAtlas,
 			otherAtlas,
@@ -221,10 +247,175 @@ public partial class Shadows
 			otherShadowDataBuffer);
 	}
 
+	int directionalSplit, directionalTileSize;
+	int otherSplit, otherTileSize;
+
+	void BuildRendererLists(
+		RenderGraph renderGraph,
+		RenderGraphBuilder builder,
+		ScriptableRenderContext context)
+	{
+		if (shadowedDirLightCount > 0)
+		{
+			int atlasSize = (int)settings.directional.atlasSize;
+			int tiles =
+				shadowedDirLightCount * settings.directional.cascadeCount;
+			directionalSplit = tiles <= 1 ? 1 : tiles <= 4 ? 2 : 4;
+			directionalTileSize = atlasSize / directionalSplit;
+
+			for (int i = 0; i < shadowedDirLightCount; i++)
+			{
+				BuildDirectionalRendererList(i, renderGraph, builder);
+			}
+		}
+
+		if (shadowedOtherLightCount > 0)
+		{
+			int atlasSize = (int)settings.other.atlasSize;
+			int tiles = shadowedOtherLightCount;
+			otherSplit = tiles <= 1 ? 1 : tiles <= 4 ? 2 : 4;
+			otherTileSize = atlasSize / otherSplit;
+
+			for (int i = 0; i < shadowedOtherLightCount;)
+			{
+				if (shadowedOtherLights[i].isPoint)
+				{
+					BuildPointShadowsRendererList(i, renderGraph, builder);
+					i += 6;
+				}
+				else
+				{
+					BuildSpotShadowsRendererList(i, renderGraph, builder);
+					i += 1;
+				}
+			}
+		}
+
+		if (shadowedDirLightCount + shadowedOtherLightCount > 0)
+		{
+			context.CullShadowCasters(
+				cullingResults,
+				new ShadowCastersCullingInfos
+				{
+					perLightInfos = cullingInfoPerLight,
+					splitBuffer = shadowSplitDataPerLight
+				});
+		}
+	}
+
+	void BuildDirectionalRendererList(
+		int index,
+		RenderGraph renderGraph,
+		RenderGraphBuilder builder)
+	{
+		ShadowedDirectionalLight light = shadowedDirectionalLights[index];
+		var shadowSettings = new ShadowDrawingSettings(
+			cullingResults, light.visibleLightIndex)
+		{
+			useRenderingLayerMaskTest = true
+		};
+
+		int cascadeCount = settings.directional.cascadeCount;
+		Vector3 ratios = settings.directional.CascadeRatios;
+		float cullingFactor =
+			Mathf.Max(0f, 0.8f - settings.directional.cascadeFade);
+		int splitOffset = light.visibleLightIndex * maxTilesPerLight;
+		for (int i = 0; i < cascadeCount; i++)
+		{
+			ref RenderInfo info =
+				ref directionalRenderInfo[index * maxCascades + i];
+			cullingResults.ComputeDirectionalShadowMatricesAndCullingPrimitives(
+				light.visibleLightIndex, i, cascadeCount, ratios,
+				directionalTileSize, light.nearPlaneOffset, out info.view,
+				out info.projection, out ShadowSplitData splitData);
+			splitData.shadowCascadeBlendCullingFactor = cullingFactor;
+			shadowSplitDataPerLight[splitOffset + i] = splitData;
+			if (index == 0)
+			{
+				directionalShadowCascades[i] = new DirectionalShadowCascade(
+					splitData.cullingSphere,
+					directionalTileSize, settings.DirectionalFilterSize);
+			}
+			info.handle =
+				builder.UseRendererList(renderGraph.CreateShadowRendererList(
+					ref shadowSettings));
+		}
+
+		cullingInfoPerLight[light.visibleLightIndex] =
+			new LightShadowCasterCullingInfo
+			{
+				projectionType = BatchCullingProjectionType.Orthographic,
+				splitRange = new RangeInt(splitOffset, cascadeCount)
+			};
+	}
+
+	void BuildSpotShadowsRendererList(
+		int index,
+		RenderGraph renderGraph,
+		RenderGraphBuilder builder)
+	{
+		ShadowedOtherLight light = shadowedOtherLights[index];
+		var shadowSettings = new ShadowDrawingSettings(
+			cullingResults, light.visibleLightIndex)
+		{
+			useRenderingLayerMaskTest = true
+		};
+		ref RenderInfo info = ref otherRenderInfo[index * maxTilesPerLight];
+		cullingResults.ComputeSpotShadowMatricesAndCullingPrimitives(
+			light.visibleLightIndex, out info.view,
+			out info.projection, out ShadowSplitData splitData);
+
+		int splitOffset = light.visibleLightIndex * maxTilesPerLight;
+		shadowSplitDataPerLight[splitOffset] = splitData;
+		info.handle = builder.UseRendererList(
+			renderGraph.CreateShadowRendererList(ref shadowSettings));
+		cullingInfoPerLight[light.visibleLightIndex] =
+			new LightShadowCasterCullingInfo
+			{
+				projectionType = BatchCullingProjectionType.Perspective,
+				splitRange = new RangeInt(splitOffset, 1)
+			};
+	}
+
+	void BuildPointShadowsRendererList(
+		int index, RenderGraph renderGraph, RenderGraphBuilder builder)
+	{
+		ShadowedOtherLight light = shadowedOtherLights[index];
+		var shadowSettings = new ShadowDrawingSettings(
+			cullingResults, light.visibleLightIndex)
+		{
+			useRenderingLayerMaskTest = true
+		};
+		float texelSize = 2f / otherTileSize;
+		float filterSize = texelSize * settings.OtherFilterSize;
+		float bias = light.normalBias * filterSize * 1.4142136f;
+		float fovBias =
+			Mathf.Atan(1f + bias + filterSize) * Mathf.Rad2Deg * 2f - 90f;
+		int splitOffset = light.visibleLightIndex * maxTilesPerLight;
+		for (int i = 0; i < 6; i++)
+		{
+			ref RenderInfo info =
+				ref otherRenderInfo[index * maxTilesPerLight + i];
+			cullingResults.ComputePointShadowMatricesAndCullingPrimitives(
+				light.visibleLightIndex, (CubemapFace)i, fovBias,
+				out info.view, out info.projection,
+				out ShadowSplitData splitData);
+			shadowSplitDataPerLight[splitOffset + i] = splitData;
+			info.handle = builder.UseRendererList(
+				renderGraph.CreateShadowRendererList(ref shadowSettings));
+		}
+
+		cullingInfoPerLight[light.visibleLightIndex] =
+			new LightShadowCasterCullingInfo
+			{
+				projectionType = BatchCullingProjectionType.Perspective,
+				splitRange = new RangeInt(splitOffset, 6)
+			};
+	}
+
 	public void Render(RenderGraphContext context)
 	{
 		buffer = context.cmd;
-		this.context = context.renderContext;
 
 		if (shadowedDirLightCount > 0)
 		{
@@ -236,6 +427,7 @@ public partial class Shadows
 		}
 		SetKeywords(filterQualityKeywords, (int)settings.filterQuality - 1);
 
+		buffer.SetGlobalDepthBias(0f, 0f);
 		buffer.SetGlobalBuffer(
 			directionalShadowCascadesId, directionalShadowCascadesBuffer);
 		buffer.SetGlobalBuffer(
@@ -254,7 +446,8 @@ public partial class Shadows
 			1f / settings.maxDistance, 1f / settings.distanceFade,
 			1f / (1f - f * f)));
 		buffer.SetGlobalVector(shadowAtlastSizeId, atlasSizes);
-		ExecuteBuffer();
+		context.renderContext.ExecuteCommandBuffer(buffer);
+		buffer.Clear();
 	}
 
 	void RenderDirectionalShadows()
@@ -262,21 +455,16 @@ public partial class Shadows
 		int atlasSize = (int)settings.directional.atlasSize;
 		atlasSizes.x = atlasSize;
 		atlasSizes.y = 1f / atlasSize;
+		buffer.BeginSample("Directional Shadows");
 		buffer.SetRenderTarget(
 			directionalAtlas,
 			RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
 		buffer.ClearRenderTarget(true, false, Color.clear);
 		buffer.SetGlobalFloat(shadowPancakingId, 1f);
-		buffer.BeginSample("Directional Shadows");
-		ExecuteBuffer();
-
-		int tiles = shadowedDirLightCount * settings.directional.cascadeCount;
-		int split = tiles <= 1 ? 1 : tiles <= 4 ? 2 : 4;
-		int tileSize = atlasSize / split;
 
 		for (int i = 0; i < shadowedDirLightCount; i++)
 		{
-			RenderDirectionalShadows(i, split, tileSize);
+			RenderDirectionalShadows(i);
 		}
 
 		buffer.SetBufferData(
@@ -288,47 +476,26 @@ public partial class Shadows
 		buffer.SetKeyword(
 			softCascadeBlendKeyword, settings.directional.softCascadeBlend);
 		buffer.EndSample("Directional Shadows");
-		ExecuteBuffer();
 	}
-
-	void RenderDirectionalShadows(int index, int split, int tileSize)
+	
+	void RenderDirectionalShadows(int index)
 	{
-		ShadowedDirectionalLight light = shadowedDirectionalLights[index];
-		var shadowSettings = new ShadowDrawingSettings(
-			cullingResults, light.visibleLightIndex,
-			BatchCullingProjectionType.Orthographic)
-		{
-			useRenderingLayerMaskTest = true
-		};
 		int cascadeCount = settings.directional.cascadeCount;
 		int tileOffset = index * cascadeCount;
-		Vector3 ratios = settings.directional.CascadeRatios;
-		float cullingFactor =
-			Mathf.Max(0f, 0.8f - settings.directional.cascadeFade);
-		float tileScale = 1f / split;
+		float tileScale = 1f / directionalSplit;
+		buffer.SetGlobalDepthBias(
+			0f, shadowedDirectionalLights[index].slopeScaleBias);
 		for (int i = 0; i < cascadeCount; i++)
 		{
-			cullingResults.ComputeDirectionalShadowMatricesAndCullingPrimitives(
-				light.visibleLightIndex, i, cascadeCount, ratios, tileSize,
-				light.nearPlaneOffset, out Matrix4x4 viewMatrix,
-				out Matrix4x4 projectionMatrix, out ShadowSplitData splitData);
-			splitData.shadowCascadeBlendCullingFactor = cullingFactor;
-			shadowSettings.splitData = splitData;
-			if (index == 0)
-			{
-				directionalShadowCascades[i] = new DirectionalShadowCascade(
-					splitData.cullingSphere,
-					tileSize, settings.DirectionalFilterSize);
-			}
+			RenderInfo info = directionalRenderInfo[index * maxCascades + i];
 			int tileIndex = tileOffset + i;
 			directionalShadowMatrices[tileIndex] = ConvertToAtlasMatrix(
-				projectionMatrix * viewMatrix,
-				SetTileViewport(tileIndex, split, tileSize), tileScale);
-			buffer.SetViewProjectionMatrices(viewMatrix, projectionMatrix);
-			buffer.SetGlobalDepthBias(0f, light.slopeScaleBias);
-			ExecuteBuffer();
-			context.DrawShadows(ref shadowSettings);
-			buffer.SetGlobalDepthBias(0f, 0f);
+				info.projection * info.view,
+				SetTileViewport(
+					tileIndex, directionalSplit, directionalTileSize),
+				tileScale);
+			buffer.SetViewProjectionMatrices(info.view, info.projection);
+			buffer.DrawRendererList(info.handle);
 		}
 	}
 
@@ -337,28 +504,23 @@ public partial class Shadows
 		int atlasSize = (int)settings.other.atlasSize;
 		atlasSizes.z = atlasSize;
 		atlasSizes.w = 1f / atlasSize;
+		buffer.BeginSample("Other Shadows");
 		buffer.SetRenderTarget(
 			otherAtlas,
 			RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
 		buffer.ClearRenderTarget(true, false, Color.clear);
 		buffer.SetGlobalFloat(shadowPancakingId, 0f);
-		buffer.BeginSample("Other Shadows");
-		ExecuteBuffer();
-
-		int tiles = shadowedOtherLightCount;
-		int split = tiles <= 1 ? 1 : tiles <= 4 ? 2 : 4;
-		int tileSize = atlasSize / split;
 
 		for (int i = 0; i < shadowedOtherLightCount;)
 		{
 			if (shadowedOtherLights[i].isPoint)
 			{
-				RenderPointShadows(i, split, tileSize);
+				RenderPointShadows(i);
 				i += 6;
 			}
 			else
 			{
-				RenderSpotShadows(i, split, tileSize);
+				RenderSpotShadows(i);
 				i += 1;
 			}
 		}
@@ -367,77 +529,49 @@ public partial class Shadows
 			otherShadowDataBuffer, otherShadowData,
 			0, 0, shadowedOtherLightCount);
 		buffer.EndSample("Other Shadows");
-		ExecuteBuffer();
 	}
 
-	void RenderSpotShadows(int index, int split, int tileSize)
+	void RenderSpotShadows(int index)
 	{
 		ShadowedOtherLight light = shadowedOtherLights[index];
-		var shadowSettings = new ShadowDrawingSettings(
-			cullingResults, light.visibleLightIndex,
-			BatchCullingProjectionType.Perspective)
-		{
-			useRenderingLayerMaskTest = true
-		};
-		cullingResults.ComputeSpotShadowMatricesAndCullingPrimitives(
-			light.visibleLightIndex, out Matrix4x4 viewMatrix,
-			out Matrix4x4 projectionMatrix, out ShadowSplitData splitData);
-		shadowSettings.splitData = splitData;
-		float texelSize = 2f / (tileSize * projectionMatrix.m00);
+		RenderInfo info = otherRenderInfo[index * maxTilesPerLight];
+		float texelSize = 2f / (otherTileSize * info.projection.m00);
 		float filterSize = texelSize * settings.OtherFilterSize;
 		float bias = light.normalBias * filterSize * 1.4142136f;
-		Vector2 offset = SetTileViewport(index, split, tileSize);
-		float tileScale = 1f / split;
+		Vector2 offset = SetTileViewport(index, otherSplit, otherTileSize);
+		float tileScale = 1f / otherSplit;
 		otherShadowData[index] = new OtherShadowData(
 			offset, tileScale, bias, atlasSizes.w * 0.5f,
 			ConvertToAtlasMatrix(
-				projectionMatrix * viewMatrix, offset, tileScale));
-		
-		buffer.SetViewProjectionMatrices(viewMatrix, projectionMatrix);
+				info.projection * info.view, offset, tileScale));
+		buffer.SetViewProjectionMatrices(info.view, info.projection);
 		buffer.SetGlobalDepthBias(0f, light.slopeScaleBias);
-		ExecuteBuffer();
-		context.DrawShadows(ref shadowSettings);
-		buffer.SetGlobalDepthBias(0f, 0f);
+		buffer.DrawRendererList(info.handle);
 	}
 
-	void RenderPointShadows(int index, int split, int tileSize)
+	void RenderPointShadows(int index)
 	{
 		ShadowedOtherLight light = shadowedOtherLights[index];
-		var shadowSettings = new ShadowDrawingSettings(
-			cullingResults, light.visibleLightIndex,
-			BatchCullingProjectionType.Perspective)
-		{
-			useRenderingLayerMaskTest = true
-		};
-		float texelSize = 2f / tileSize;
+		float texelSize = 2f / otherTileSize;
 		float filterSize = texelSize * settings.OtherFilterSize;
 		float bias = light.normalBias * filterSize * 1.4142136f;
-		float tileScale = 1f / split;
-		float fovBias =
-			Mathf.Atan(1f + bias + filterSize) * Mathf.Rad2Deg * 2f - 90f;
+		float tileScale = 1f / otherSplit;
+		buffer.SetGlobalDepthBias(0f, light.slopeScaleBias);
 		for (int i = 0; i < 6; i++)
 		{
-			cullingResults.ComputePointShadowMatricesAndCullingPrimitives(
-				light.visibleLightIndex, (CubemapFace)i, fovBias,
-				out Matrix4x4 viewMatrix, out Matrix4x4 projectionMatrix,
-				out ShadowSplitData splitData);
-			viewMatrix.m11 = -viewMatrix.m11;
-			viewMatrix.m12 = -viewMatrix.m12;
-			viewMatrix.m13 = -viewMatrix.m13;
-
-			shadowSettings.splitData = splitData;
+			RenderInfo info = otherRenderInfo[index * maxTilesPerLight + i];
 			int tileIndex = index + i;
-			Vector2 offset = SetTileViewport(tileIndex, split, tileSize);
+			info.view.m11 = -info.view.m11;
+			info.view.m12 = -info.view.m12;
+			info.view.m13 = -info.view.m13;
+			Vector2 offset = SetTileViewport(
+				tileIndex, otherSplit, otherTileSize);
 			otherShadowData[tileIndex] = new OtherShadowData(
 				offset, tileScale, bias, atlasSizes.w * 0.5f,
 				ConvertToAtlasMatrix(
-					projectionMatrix * viewMatrix, offset, tileScale));
-			
-			buffer.SetViewProjectionMatrices(viewMatrix, projectionMatrix);
-			buffer.SetGlobalDepthBias(0f, light.slopeScaleBias);
-			ExecuteBuffer();
-			context.DrawShadows(ref shadowSettings);
-			buffer.SetGlobalDepthBias(0f, 0f);
+					info.projection * info.view, offset, tileScale));
+			buffer.SetViewProjectionMatrices(info.view, info.projection);
+			buffer.DrawRendererList(info.handle);
 		}
 	}
 
@@ -479,11 +613,5 @@ public partial class Shadows
 		{
 			buffer.SetKeyword(keywords[i], i == enabledIndex);
 		}
-	}
-
-	void ExecuteBuffer()
-	{
-		context.ExecuteCommandBuffer(buffer);
-		buffer.Clear();
 	}
 }

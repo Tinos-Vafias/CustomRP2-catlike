@@ -36,7 +36,7 @@ MonoBehaviour:
       maxDistance: 30
       distanceFade: 0.184
       directional:
-        atlasSize: 4096
+        atlasSize: 2048
         cascadeCount: 4
         cascadeRatio1: 0.3
         cascadeRatio2: 0.4

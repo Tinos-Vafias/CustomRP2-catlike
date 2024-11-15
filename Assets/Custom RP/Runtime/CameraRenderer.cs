@@ -136,7 +136,8 @@ public class CameraRenderer
 				renderGraph, cullingResults, bufferSize,
 				settings.forwardPlus, shadowSettings,
 				cameraSettings.maskLights ?
-					cameraSettings.newRenderingLayerMask : -1);
+					cameraSettings.newRenderingLayerMask : -1,
+				context);
 
 			CameraRendererTextures textures = SetupPass.Record(
 				renderGraph, useColorTexture, useDepthTexture,

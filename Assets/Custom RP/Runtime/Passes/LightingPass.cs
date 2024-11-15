@@ -189,7 +189,8 @@ public partial class LightingPass
 		Vector2Int attachmentSize,
 		ForwardPlusSettings forwardPlusSettings,
 		ShadowSettings shadowSettings,
-		int renderingLayerMask)
+		int renderingLayerMask,
+		ScriptableRenderContext context)
 	{
 		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
 			sampler.name, out LightingPass pass, sampler);
@@ -222,6 +223,6 @@ public partial class LightingPass
 			pass.directionalLightDataBuffer,
 			pass.otherLightDataBuffer,
 			pass.tilesBuffer,
-			pass.shadows.GetResources(renderGraph, builder));
+			pass.shadows.GetResources(renderGraph, builder, context));
 	}
 }
