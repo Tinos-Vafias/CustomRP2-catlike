@@ -15,8 +15,7 @@ public class DebugPass
 		in LightResources lightData)
 	{
 		if (CameraDebugger.IsActive &&
-			camera.cameraType <= CameraType.SceneView &&
-			!settings.useLightsPerObject)
+			camera.cameraType <= CameraType.SceneView)
 		{
 			using RenderGraphBuilder builder = renderGraph.AddRenderPass(
 				sampler.name, out DebugPass pass, sampler);

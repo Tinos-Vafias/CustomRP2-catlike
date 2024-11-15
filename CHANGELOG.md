@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adapted code to work with Unity 6.
 - Rebaked scene lighting assets.
 
+### Removed
+- Deprecated settings and automatic settings upgrade.
+
 ## [3.2.0] - 2024-10-10
 
 ### Added

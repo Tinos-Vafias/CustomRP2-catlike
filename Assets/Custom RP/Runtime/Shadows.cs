@@ -103,6 +103,9 @@ public partial class Shadows
 		otherRenderInfo =
 			new RenderInfo[maxShadowedOtherLightCount * maxTilesPerLight];
 
+	int directionalSplit, directionalTileSize;
+	int otherSplit, otherTileSize;
+
 	public void Setup(CullingResults cullingResults, ShadowSettings settings)
 	{
 		this.cullingResults = cullingResults;
@@ -246,9 +249,6 @@ public partial class Shadows
 			directionalShadowMatricesBuffer,
 			otherShadowDataBuffer);
 	}
-
-	int directionalSplit, directionalTileSize;
-	int otherSplit, otherTileSize;
 
 	void BuildRendererLists(
 		RenderGraph renderGraph,
