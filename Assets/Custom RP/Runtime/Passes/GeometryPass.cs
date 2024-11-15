@@ -72,10 +72,7 @@ public class GeometryPass
 		
 		builder.ReadBuffer(lightData.directionalLightDataBuffer);
 		builder.ReadBuffer(lightData.otherLightDataBuffer);
-		if (lightData.tilesBuffer.IsValid()) // TODO: Check if this check is still needed.
-		{
-			builder.ReadBuffer(lightData.tilesBuffer);
-		}
+		builder.ReadBuffer(lightData.tilesBuffer);
 		builder.ReadTexture(lightData.shadowResources.directionalAtlas);
 		builder.ReadTexture(lightData.shadowResources.otherAtlas);
 		builder.ReadBuffer(
