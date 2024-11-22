@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Unity.Collections;
+﻿using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -362,8 +361,8 @@ public partial class Shadows
 		};
 		ref RenderInfo info = ref otherRenderInfo[index * maxTilesPerLight];
 		cullingResults.ComputeSpotShadowMatricesAndCullingPrimitives(
-			light.visibleLightIndex, out info.view,
-			out info.projection, out ShadowSplitData splitData);
+			light.visibleLightIndex, out info.view, out info.projection,
+			out ShadowSplitData splitData);
 
 		int splitOffset = light.visibleLightIndex * maxTilesPerLight;
 		shadowSplitDataPerLight[splitOffset] = splitData;
@@ -560,10 +559,10 @@ public partial class Shadows
 		for (int i = 0; i < 6; i++)
 		{
 			RenderInfo info = otherRenderInfo[index * maxTilesPerLight + i];
-			int tileIndex = index + i;
 			info.view.m11 = -info.view.m11;
 			info.view.m12 = -info.view.m12;
 			info.view.m13 = -info.view.m13;
+			int tileIndex = index + i;
 			Vector2 offset = SetTileViewport(
 				tileIndex, otherSplit, otherTileSize);
 			otherShadowData[tileIndex] = new OtherShadowData(

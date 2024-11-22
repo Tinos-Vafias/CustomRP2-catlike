@@ -48,6 +48,7 @@ public class CameraRenderer
 		}
 
 #if UNITY_EDITOR
+#pragma warning disable 0618
 		if (cameraSettings.renderingLayerMask != 0)
 		{
 			// Migrate camera settings to new rendering layer mask.
@@ -58,6 +59,7 @@ public class CameraRenderer
 				UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene()
 			);
 		}
+#pragma warning restore 0618
 #endif
 
 		bool useColorTexture, useDepthTexture;
@@ -131,7 +133,6 @@ public class CameraRenderer
 		renderGraph.BeginRecording(renderGraphParameters);
 		using (new RenderGraphProfilingScope(renderGraph, cameraSampler))
 		{
-
 			LightResources lightResources = LightingPass.Record(
 				renderGraph, cullingResults, bufferSize,
 				settings.forwardPlus, shadowSettings,

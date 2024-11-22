@@ -7,10 +7,7 @@ public class CameraSettings
 {
 	public bool copyColor = true, copyDepth = true;
 
-	// Resolve warning: Assets/Custom RP/Runtime/CustomRenderPipelineAsset.Editor.cs(16,27): warning CS0672: Member 'CustomRenderPipelineAsset.renderingLayerMaskNames' overrides obsolete member 'RenderPipelineAsset.renderingLayerMaskNames'. Add the Obsolete attribute to 'CustomRenderPipelineAsset.renderingLayerMaskNames'.
-
-	// This property is obsolete. Use RenderingLayerMask API and Tags & Layers project settings instead.
-	[HideInInspector]
+	[HideInInspector, Obsolete("Use newRenderingLayerMask instead.")]
 	public int renderingLayerMask = -1;
 
 	public RenderingLayerMask newRenderingLayerMask = -1;

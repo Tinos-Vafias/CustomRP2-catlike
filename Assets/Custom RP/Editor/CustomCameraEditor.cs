@@ -3,8 +3,7 @@ using UnityEditor;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Downgrade camera inspector to generic default to avoid warnings:
-/// Your project uses a scriptable render pipeline. You can use Camera.GetCommandBuffers only with the built-in renderer.
+/// Downgraded camera inspector to generic editor to avoid warnings.
 /// </summary>
 [CanEditMultipleObjects]
 [CustomEditor(typeof(Camera))]

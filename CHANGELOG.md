@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.0.0] - 2024-11-22
 
 ### Changed
 - Upgraded **Unity** to version 6000.0.24f1.
@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgraded **Mathematics** to version 1.3.2.
 - Upgraded **Unity UI** to version 2.0.0.
 - Removed newly-added **Multiplayer Center** package.
-- Adapted code to work with Unity 6.
+- Changed code to work with Unity 6.
 - Rebaked scene lighting assets.
 
 ### Removed

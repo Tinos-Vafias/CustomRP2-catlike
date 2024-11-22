@@ -26,9 +26,9 @@ public class SkyboxPass
 				sampler.name, out SkyboxPass pass, sampler);
 			pass.list = builder.UseRendererList(
 				renderGraph.CreateSkyboxRendererList(camera));
+			builder.AllowPassCulling(false);
 			builder.ReadWriteTexture(textures.colorAttachment);
 			builder.ReadTexture(textures.depthAttachment);
-			builder.AllowPassCulling(false);
 			builder.SetRenderFunc<SkyboxPass>(
 				static (pass, context) => pass.Render(context));
 		}
