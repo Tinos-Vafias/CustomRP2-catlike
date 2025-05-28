@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Upgraded **Unity** to version 6000.1.4f1.
+- Upgraded **Burst** to version 1.8.21.
+- Upgraded **Core RP Library** to version 17.1.0.
+- Use unsafe render passes.
+
+### Fixed
+- Changed capitalization of `UnpackNormalMapRGorAG` to match Unity's rename.
+- Workaround for missing profiling samplers Unity bug in release builds.
+
+### Removed
+- Obsolete `CustomRenderPipeline.Render` method.
+- Obsolete `CameraSettings.renderingLayerMask` field.
+
 ## [4.0.0] - 2024-11-22
 
 ### Changed

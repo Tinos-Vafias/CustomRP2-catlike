@@ -16,11 +16,9 @@ public class GeometryPass
 
 	RendererListHandle list;
 
-	void Render(RenderGraphContext context)
+	void Render(UnsafeGraphContext context)
 	{
 		context.cmd.DrawRendererList(list);
-		context.renderContext.ExecuteCommandBuffer(context.cmd);
-		context.cmd.Clear();
 	}
 
 	public static void Record(
@@ -34,10 +32,10 @@ public class GeometryPass
 	{
 		ProfilingSampler sampler = opaque ? samplerOpaque : samplerTransparent;
 
-		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+		using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 			sampler.name, out GeometryPass pass, sampler);
 
-		pass.list = builder.UseRendererList(renderGraph.CreateRendererList(
+		pass.list = renderGraph.CreateRendererList(
 			new RendererListDesc(shaderTagIDs, cullingResults, camera)
 			{
 				sortingCriteria = opaque ?
@@ -54,32 +52,34 @@ public class GeometryPass
 				renderQueueRange = opaque ?
 					RenderQueueRange.opaque : RenderQueueRange.transparent,
 				renderingLayerMask = renderingLayerMask
-			}));
+			});
+		
+		builder.UseRendererList(pass.list);
+		builder.UseTexture(textures.colorAttachment, AccessFlags.ReadWrite);
+		builder.UseTexture(textures.depthAttachment, AccessFlags.ReadWrite);
 
-		builder.ReadWriteTexture(textures.colorAttachment);
-		builder.ReadWriteTexture(textures.depthAttachment);
 		if (!opaque)
 		{
 			if (textures.colorCopy.IsValid())
 			{
-				builder.ReadTexture(textures.colorCopy);
+				builder.UseTexture(textures.colorCopy);
 			}
 			if (textures.depthCopy.IsValid())
 			{
-				builder.ReadTexture(textures.depthCopy);
+				builder.UseTexture(textures.depthCopy);
 			}
 		}
 		
-		builder.ReadBuffer(lightData.directionalLightDataBuffer);
-		builder.ReadBuffer(lightData.otherLightDataBuffer);
-		builder.ReadBuffer(lightData.tilesBuffer);
-		builder.ReadTexture(lightData.shadowResources.directionalAtlas);
-		builder.ReadTexture(lightData.shadowResources.otherAtlas);
-		builder.ReadBuffer(
+		builder.UseBuffer(lightData.directionalLightDataBuffer);
+		builder.UseBuffer(lightData.otherLightDataBuffer);
+		builder.UseBuffer(lightData.tilesBuffer);
+		builder.UseTexture(lightData.shadowResources.directionalAtlas);
+		builder.UseTexture(lightData.shadowResources.otherAtlas);
+		builder.UseBuffer(
 			lightData.shadowResources.directionalShadowCascadesBuffer);
-		builder.ReadBuffer(
+		builder.UseBuffer(
 			lightData.shadowResources.directionalShadowMatricesBuffer);
-		builder.ReadBuffer(lightData.shadowResources.otherShadowDataBuffer);
+		builder.UseBuffer(lightData.shadowResources.otherShadowDataBuffer);
 
 		builder.SetRenderFunc<GeometryPass>(
 			static (pass, context) => pass.Render(context));

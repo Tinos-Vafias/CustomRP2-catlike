@@ -8,11 +8,9 @@ public class SkyboxPass
 
 	RendererListHandle list;
 
-	void Render(RenderGraphContext context)
+	void Render(UnsafeGraphContext context)
 	{
 		context.cmd.DrawRendererList(list);
-		context.renderContext.ExecuteCommandBuffer(context.cmd);
-		context.cmd.Clear();
 	}
 
 	public static void Record(
@@ -22,13 +20,13 @@ public class SkyboxPass
 	{
 		if (camera.clearFlags == CameraClearFlags.Skybox)
 		{
-			using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+			using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 				sampler.name, out SkyboxPass pass, sampler);
-			pass.list = builder.UseRendererList(
-				renderGraph.CreateSkyboxRendererList(camera));
+			pass.list = renderGraph.CreateSkyboxRendererList(camera);
+			builder.UseRendererList(pass.list);
 			builder.AllowPassCulling(false);
-			builder.ReadWriteTexture(textures.colorAttachment);
-			builder.ReadTexture(textures.depthAttachment);
+			builder.UseTexture(textures.colorAttachment, AccessFlags.ReadWrite);
+			builder.UseTexture(textures.depthAttachment);
 			builder.SetRenderFunc<SkyboxPass>(
 				static (pass, context) => pass.Render(context));
 		}

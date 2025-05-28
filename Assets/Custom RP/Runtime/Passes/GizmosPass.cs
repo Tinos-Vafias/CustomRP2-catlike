@@ -10,18 +10,16 @@ public class GizmosPass
 
 	CameraRendererCopier copier;
 
-	TextureHandle depthAttachment;
+	TextureHandle depthAttachment, cameraTarget;
 
-	void Render(RenderGraphContext context)
+	RendererListHandle preList, postList;
+
+	void Render(UnsafeGraphContext context)
 	{
-		CommandBuffer buffer = context.cmd;
-		ScriptableRenderContext renderContext = context.renderContext;
-		copier.CopyByDrawing(buffer, depthAttachment,
-			BuiltinRenderTextureType.CameraTarget, true);
-		renderContext.ExecuteCommandBuffer(buffer);
-		buffer.Clear();
-		renderContext.DrawGizmos(copier.Camera, GizmoSubset.PreImageEffects);
-		renderContext.DrawGizmos(copier.Camera, GizmoSubset.PostImageEffects);
+		UnsafeCommandBuffer buffer = context.cmd;
+		copier.Copy(buffer, depthAttachment, cameraTarget, true);
+		buffer.DrawRendererList(preList);
+		buffer.DrawRendererList(postList);
 	}
 #endif
 
@@ -34,13 +32,23 @@ public class GizmosPass
 #if UNITY_EDITOR
 		if (Handles.ShouldRenderGizmos())
 		{
-			using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+			using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 				sampler.name, out GizmosPass pass, sampler);
 			pass.copier = copier;
-			pass.depthAttachment = builder.ReadTexture(
-				textures.depthAttachment);
+			pass.depthAttachment = textures.depthAttachment;
+			builder.UseTexture(pass.depthAttachment);
+			pass.preList = renderGraph.CreateGizmoRendererList(
+				copier.Camera, GizmoSubset.PreImageEffects);
+			builder.UseRendererList(pass.preList);
+			pass.postList = renderGraph.CreateGizmoRendererList(
+				copier.Camera, GizmoSubset.PostImageEffects);
+			builder.UseRendererList(pass.postList);
+			pass.cameraTarget = renderGraph.ImportBackbuffer(
+				BuiltinRenderTextureType.CameraTarget);
+			builder.UseTexture(pass.cameraTarget, AccessFlags.WriteAll);
 			builder.SetRenderFunc<GizmosPass>(
 				static (pass, context) => pass.Render(context));
+			builder.AllowPassCulling(false);
 		}
 #endif
 	}

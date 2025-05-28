@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 
 public class PostFXStack
 {
@@ -47,7 +48,8 @@ public class PostFXStack
 	public PostFXSettings Settings
 	{ get; set; }
 
-	public void Draw(CommandBuffer buffer, RenderTargetIdentifier to, Pass pass)
+	public void Draw(
+		UnsafeCommandBuffer buffer, TextureHandle to, Pass pass)
 	{
 		buffer.SetRenderTarget(
 			to, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
@@ -56,9 +58,9 @@ public class PostFXStack
 	}
 
 	public void Draw(
-		CommandBuffer buffer,
-		RenderTargetIdentifier from,
-		RenderTargetIdentifier to,
+		UnsafeCommandBuffer buffer,
+		TextureHandle from,
+		TextureHandle to,
 		Pass pass)
 	{
 		buffer.SetGlobalTexture(fxSourceId, from);
@@ -69,8 +71,8 @@ public class PostFXStack
 	}
 
 	public void DrawFinal(
-		CommandBuffer buffer,
-		RenderTargetIdentifier from,
+		UnsafeCommandBuffer buffer,
+		TextureHandle from,
 		Pass pass)
 	{
 		buffer.SetGlobalFloat(finalSrcBlendId, (float)FinalBlendMode.source);

@@ -17,9 +17,9 @@ public class DebugPass
 		if (CameraDebugger.IsActive &&
 			camera.cameraType <= CameraType.SceneView)
 		{
-			using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+			using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 				sampler.name, out DebugPass pass, sampler);
-			builder.ReadBuffer(lightData.tilesBuffer);
+			builder.UseBuffer(lightData.tilesBuffer);
 			builder.SetRenderFunc<DebugPass>(
 				static (pass, context) => CameraDebugger.Render(context));
 		}

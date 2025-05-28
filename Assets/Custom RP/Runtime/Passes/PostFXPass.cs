@@ -32,7 +32,7 @@ public class PostFXPass
 
 	TextureHandle colorSource, colorGradingResult, scaledResult;
 
-	void ConfigureFXAA(CommandBuffer buffer)
+	void ConfigureFXAA(UnsafeCommandBuffer buffer)
 	{
 		CameraBufferSettings.FXAA fxaa = stack.BufferSettings.fxaa;
 		buffer.SetKeyword(fxaaLowKeyword, fxaa.quality ==
@@ -45,13 +45,13 @@ public class PostFXPass
 			fxaa.subpixelBlending));
 	}
 
-	void Render(RenderGraphContext context)
+	void Render(UnsafeGraphContext context)
 	{
-		CommandBuffer buffer = context.cmd;
+		UnsafeCommandBuffer buffer = context.cmd;
 		buffer.SetGlobalFloat(finalSrcBlendId, 1f);
 		buffer.SetGlobalFloat(finalDstBlendId, 0f);
 
-		RenderTargetIdentifier finalSource;
+		TextureHandle finalSource;
 		Pass finalPass;
 		if (stack.BufferSettings.fxaa.enabled)
 		{
@@ -78,8 +78,6 @@ public class PostFXPass
 				scaleMode == ScaleMode.Bicubic ? 1f : 0f);
 			stack.DrawFinal(buffer, scaledResult, Pass.FinalRescale);
 		}
-		context.renderContext.ExecuteCommandBuffer(buffer);
-		buffer.Clear();
 	}
 
 	public static void Record(
@@ -97,12 +95,13 @@ public class PostFXPass
 		TextureHandle colorLUT = ColorLUTPass.Record(
 			renderGraph, stack, colorLUTResolution);
 
-		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+		using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 			finalSampler.name, out PostFXPass pass, finalSampler);
 		pass.keepAlpha = keepAlpha;
 		pass.stack = stack;
-		pass.colorSource = builder.ReadTexture(colorSource);
-		builder.ReadTexture(colorLUT);
+		pass.colorSource = colorSource;
+		builder.UseTexture(colorSource);
+		builder.UseTexture(colorLUT);
 
 		if (stack.BufferSize.x == stack.Camera.pixelWidth)
 		{

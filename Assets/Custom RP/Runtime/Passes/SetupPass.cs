@@ -18,10 +18,10 @@ public class SetupPass
 
 	CameraClearFlags clearFlags;
 
-	void Render(RenderGraphContext context)
+	void Render(UnsafeGraphContext context)
 	{
-		context.renderContext.SetupCameraProperties(camera);
-		CommandBuffer cmd = context.cmd;
+		UnsafeCommandBuffer cmd = context.cmd;
+		cmd.SetupCameraProperties(camera);
 		cmd.SetRenderTarget(
 			colorAttachment,
 			RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store,
@@ -35,8 +35,6 @@ public class SetupPass
 		cmd.SetGlobalVector(attachmentSizeID, new Vector4(
 			1f / attachmentSize.x, 1f / attachmentSize.y,
 			attachmentSize.x, attachmentSize.y));
-		context.renderContext.ExecuteCommandBuffer(cmd);
-		cmd.Clear();
 	}
 
 	public static CameraRendererTextures Record(
@@ -47,7 +45,7 @@ public class SetupPass
 		Vector2Int attachmentSize,
 		Camera camera)
 	{
-		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+		using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 			sampler.name, out SetupPass pass, sampler);
 		pass.attachmentSize = attachmentSize;
 		pass.camera = camera;
@@ -66,7 +64,8 @@ public class SetupPass
 		};
 
 		TextureHandle colorAttachment = pass.colorAttachment =
-			builder.WriteTexture(renderGraph.CreateTexture(desc));
+			renderGraph.CreateTexture(desc);
+		builder.UseTexture(colorAttachment, AccessFlags.WriteAll);
 		if (copyColor)
 		{
 			desc.name = "Color Copy";
@@ -75,7 +74,8 @@ public class SetupPass
 		desc.depthBufferBits = DepthBits.Depth32;
 		desc.name = "Depth Attachment";
 		TextureHandle depthAttachment = pass.depthAttachment =
-			builder.WriteTexture(renderGraph.CreateTexture(desc));
+			renderGraph.CreateTexture(desc);
+		builder.UseTexture(depthAttachment, AccessFlags.WriteAll);
 		if (copyDepth)
 		{
 			desc.name = "Depth Copy";

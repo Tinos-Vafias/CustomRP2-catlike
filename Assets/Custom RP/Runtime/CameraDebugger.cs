@@ -49,13 +49,11 @@ public static class CameraDebugger
 	}
 
 	[Conditional("DEVELOPMENT_BUILD"), Conditional("UNITY_EDITOR")]
-	public static void Render(RenderGraphContext context)
+	public static void Render(UnsafeGraphContext context)
 	{
-		CommandBuffer buffer = context.cmd;
+		UnsafeCommandBuffer buffer = context.cmd;
 		buffer.SetGlobalFloat(opacityID, opacity);
 		buffer.DrawProcedural(
 			Matrix4x4.identity, material, 0, MeshTopology.Triangles, 3);
-		context.renderContext.ExecuteCommandBuffer(buffer);
-		buffer.Clear();
 	}
 }

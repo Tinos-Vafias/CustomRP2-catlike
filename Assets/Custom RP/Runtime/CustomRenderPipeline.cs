@@ -18,11 +18,9 @@ public partial class CustomRenderPipeline : RenderPipeline
 			settings.useSRPBatcher;
 		GraphicsSettings.lightsUseLinearIntensity = true;
 		InitializeForEditor();
-		renderer = new(settings.cameraRendererShader, settings.cameraDebuggerShader);
+		renderer =
+			new(settings.cameraRendererShader, settings.cameraDebuggerShader);
 	}
-
-	protected override void Render(
-		ScriptableRenderContext context, Camera[] cameras) {}
 
 	protected override void Render(
 		ScriptableRenderContext context, List<Camera> cameras)

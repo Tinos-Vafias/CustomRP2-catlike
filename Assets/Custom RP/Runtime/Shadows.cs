@@ -68,7 +68,7 @@ public partial class Shadows
 
 	int shadowedDirLightCount, shadowedOtherLightCount;
 
-	CommandBuffer buffer;
+	UnsafeCommandBuffer buffer;
 
 	CullingResults cullingResults;
 
@@ -197,7 +197,7 @@ public partial class Shadows
 
 	public ShadowResources GetResources(
 		RenderGraph renderGraph,
-		RenderGraphBuilder builder,
+		IUnsafeRenderGraphBuilder builder,
 		ScriptableRenderContext context)
 	{
 		int atlasSize = (int)settings.directional.atlasSize;
@@ -207,37 +207,57 @@ public partial class Shadows
 			isShadowMap = true,
 			name = "Directional Shadow Atlas"
 		};
-		directionalAtlas = shadowedDirLightCount > 0 ?
-			builder.WriteTexture(renderGraph.CreateTexture(desc)) :
-			renderGraph.defaultResources.defaultShadowTexture;
+
+		if (shadowedDirLightCount > 0)
+		{
+			directionalAtlas = renderGraph.CreateTexture(desc);
+			builder.UseTexture(directionalAtlas, AccessFlags.WriteAll);
+		}
+		else
+		{
+			directionalAtlas =
+				renderGraph.defaultResources.defaultShadowTexture;
+		}
 
 		directionalShadowCascadesBuffer =
-			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+			renderGraph.CreateBuffer(new BufferDesc(
 				maxCascades, DirectionalShadowCascade.stride)
 			{
 				name = "Shadow Cascades"
-			}));
+			});
+		builder.UseBuffer(
+			directionalShadowCascadesBuffer, AccessFlags.WriteAll);
 
 		directionalShadowMatricesBuffer =
-			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+			renderGraph.CreateBuffer(new BufferDesc(
 				maxShadowedDirLightCount * maxCascades, 4 * 16)
 			{
 				name = "Directional Shadow Matrices"
-			}));
+			});
+		builder.UseBuffer(
+			directionalShadowMatricesBuffer, AccessFlags.WriteAll);
 
 		atlasSize = (int)settings.other.atlasSize;
 		desc.width = desc.height = atlasSize;
 		desc.name = "Other Shadow Atlas";
-		otherAtlas = shadowedOtherLightCount > 0 ?
-			builder.WriteTexture(renderGraph.CreateTexture(desc)) :
-			renderGraph.defaultResources.defaultShadowTexture;
+
+		if (shadowedOtherLightCount > 0)
+		{
+			otherAtlas = renderGraph.CreateTexture(desc);
+			builder.UseTexture(otherAtlas, AccessFlags.WriteAll);
+		}
+		else
+		{
+			otherAtlas = renderGraph.defaultResources.defaultShadowTexture;
+		}
 
 		otherShadowDataBuffer =
-			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+			renderGraph.CreateBuffer(new BufferDesc(
 				maxShadowedOtherLightCount, OtherShadowData.stride)
 			{
 				name = "Other Shadow Data"
-			}));
+			});
+		builder.UseBuffer(otherShadowDataBuffer, AccessFlags.WriteAll);
 
 		BuildRendererLists(renderGraph, builder, context);
 
@@ -251,7 +271,7 @@ public partial class Shadows
 
 	void BuildRendererLists(
 		RenderGraph renderGraph,
-		RenderGraphBuilder builder,
+		IUnsafeRenderGraphBuilder builder,
 		ScriptableRenderContext context)
 	{
 		if (shadowedDirLightCount > 0)
@@ -305,7 +325,7 @@ public partial class Shadows
 	void BuildDirectionalRendererList(
 		int index,
 		RenderGraph renderGraph,
-		RenderGraphBuilder builder)
+		IUnsafeRenderGraphBuilder builder)
 	{
 		ShadowedDirectionalLight light = shadowedDirectionalLights[index];
 		var shadowSettings = new ShadowDrawingSettings(
@@ -335,9 +355,9 @@ public partial class Shadows
 					splitData.cullingSphere,
 					directionalTileSize, settings.DirectionalFilterSize);
 			}
-			info.handle =
-				builder.UseRendererList(renderGraph.CreateShadowRendererList(
-					ref shadowSettings));
+			info.handle = renderGraph.CreateShadowRendererList(
+				ref shadowSettings);
+			builder.UseRendererList(info.handle);
 		}
 
 		cullingInfoPerLight[light.visibleLightIndex] =
@@ -351,7 +371,7 @@ public partial class Shadows
 	void BuildSpotShadowsRendererList(
 		int index,
 		RenderGraph renderGraph,
-		RenderGraphBuilder builder)
+		IUnsafeRenderGraphBuilder builder)
 	{
 		ShadowedOtherLight light = shadowedOtherLights[index];
 		var shadowSettings = new ShadowDrawingSettings(
@@ -366,8 +386,8 @@ public partial class Shadows
 
 		int splitOffset = light.visibleLightIndex * maxTilesPerLight;
 		shadowSplitDataPerLight[splitOffset] = splitData;
-		info.handle = builder.UseRendererList(
-			renderGraph.CreateShadowRendererList(ref shadowSettings));
+		info.handle = renderGraph.CreateShadowRendererList(ref shadowSettings);
+		builder.UseRendererList(info.handle);
 		cullingInfoPerLight[light.visibleLightIndex] =
 			new LightShadowCasterCullingInfo
 			{
@@ -377,7 +397,7 @@ public partial class Shadows
 	}
 
 	void BuildPointShadowsRendererList(
-		int index, RenderGraph renderGraph, RenderGraphBuilder builder)
+		int index, RenderGraph renderGraph, IUnsafeRenderGraphBuilder builder)
 	{
 		ShadowedOtherLight light = shadowedOtherLights[index];
 		var shadowSettings = new ShadowDrawingSettings(
@@ -400,8 +420,9 @@ public partial class Shadows
 				out info.view, out info.projection,
 				out ShadowSplitData splitData);
 			shadowSplitDataPerLight[splitOffset + i] = splitData;
-			info.handle = builder.UseRendererList(
-				renderGraph.CreateShadowRendererList(ref shadowSettings));
+			info.handle = renderGraph.CreateShadowRendererList(
+				ref shadowSettings);
+			builder.UseRendererList(info.handle);
 		}
 
 		cullingInfoPerLight[light.visibleLightIndex] =
@@ -412,9 +433,9 @@ public partial class Shadows
 			};
 	}
 
-	public void Render(RenderGraphContext context)
+	public void Render(UnsafeCommandBuffer buffer)
 	{
-		buffer = context.cmd;
+		this.buffer = buffer;
 
 		if (shadowedDirLightCount > 0)
 		{
@@ -445,8 +466,6 @@ public partial class Shadows
 			1f / settings.maxDistance, 1f / settings.distanceFade,
 			1f / (1f - f * f)));
 		buffer.SetGlobalVector(shadowAtlastSizeId, atlasSizes);
-		context.renderContext.ExecuteCommandBuffer(buffer);
-		buffer.Clear();
 	}
 
 	void RenderDirectionalShadows()

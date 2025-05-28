@@ -40,7 +40,7 @@ public partial class LightingPass
 
 	NativeArray<float4> lightBounds;
 
-	NativeArray<int> tileData;
+	static NativeArray<int> tileData;
 
 	JobHandle forwardPlusJobHandle;
 
@@ -136,8 +136,16 @@ public partial class LightingPass
 			}
 		}
 
-		tileData = new NativeArray<int>(
-			TileCount * tileDataSize, Allocator.TempJob);
+		int tileDataLength = TileCount * tileDataSize;
+		if (!tileData.IsCreated || tileData.Length != tileDataLength)
+		{
+			if (tileData.IsCreated)
+			{
+				tileData.Dispose();
+			}
+			tileData = new(tileDataLength, Allocator.Persistent,
+				NativeArrayOptions.UninitializedMemory);
+		}
 		forwardPlusJobHandle = new ForwardPlusTilesJob
 		{
 			lightBounds = lightBounds,
@@ -152,9 +160,9 @@ public partial class LightingPass
 		}.ScheduleParallel(TileCount, tileCount.x, default);
 	}
 
-	void Render(RenderGraphContext context)
+	void Render(UnsafeGraphContext context)
 	{
-		CommandBuffer buffer = context.cmd;
+		UnsafeCommandBuffer buffer = context.cmd;
 		buffer.SetGlobalInt(directionalLightCountId, directionalLightCount);
 		buffer.SetBufferData(
 			directionalLightDataBuffer, directionalLightData,
@@ -167,7 +175,7 @@ public partial class LightingPass
 			otherLightDataBuffer, otherLightData, 0, 0, otherLightCount);
 		buffer.SetGlobalBuffer(otherLightDataId, otherLightDataBuffer);
 
-		shadows.Render(context);
+		shadows.Render(context.cmd);
 
 		forwardPlusJobHandle.Complete();
 		buffer.SetBufferData(
@@ -177,10 +185,7 @@ public partial class LightingPass
 			screenUVToTileCoordinates.x, screenUVToTileCoordinates.y,
 			tileCount.x.ReinterpretAsFloat(),
 			tileDataSize.ReinterpretAsFloat()));
-		context.renderContext.ExecuteCommandBuffer(buffer);
-		buffer.Clear();
 		lightBounds.Dispose();
-		tileData.Dispose();
 	}
 
 	public static LightResources Record(
@@ -192,30 +197,32 @@ public partial class LightingPass
 		int renderingLayerMask,
 		ScriptableRenderContext context)
 	{
-		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+		using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 			sampler.name, out LightingPass pass, sampler);
 		pass.Setup(cullingResults, attachmentSize,
 			forwardPlusSettings, shadowSettings, renderingLayerMask);
-		
-		pass.directionalLightDataBuffer =
-			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
+
+		pass.directionalLightDataBuffer = renderGraph.CreateBuffer(
+			new BufferDesc(
 				maxDirectionalLightCount, DirectionalLightData.stride)
 			{
 				name = "Directional Light Data"
-			}));
-		pass.otherLightDataBuffer =
-			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
-				maxOtherLightCount, OtherLightData.stride)
-			{
-				name = "Other Light Data"
-			}));
-		pass.tilesBuffer =
-			builder.WriteBuffer(renderGraph.CreateBuffer(new BufferDesc(
-				pass.TileCount * pass.maxTileDataSize, 4
-			)
-			{
-				name = "Forward+ Tiles"
-			}));
+			});
+		builder.UseBuffer(
+			pass.directionalLightDataBuffer, AccessFlags.WriteAll);
+		pass.otherLightDataBuffer = renderGraph.CreateBuffer(new BufferDesc(
+			maxOtherLightCount, OtherLightData.stride)
+		{
+			name = "Other Light Data"
+		});
+		builder.UseBuffer(pass.otherLightDataBuffer, AccessFlags.WriteAll);
+		pass.tilesBuffer = renderGraph.CreateBuffer(new BufferDesc(
+			pass.TileCount * pass.maxTileDataSize, 4
+		)
+		{
+			name = "Forward+ Tiles"
+		});
+		builder.UseBuffer(pass.tilesBuffer, AccessFlags.WriteAll);
 		builder.SetRenderFunc<LightingPass>(
 			static (pass, context) => pass.Render(context));
 		builder.AllowPassCulling(false);
@@ -225,4 +232,6 @@ public partial class LightingPass
 			pass.tilesBuffer,
 			pass.shadows.GetResources(renderGraph, builder, context));
 	}
+
+	public static void Cleanup() => tileData.Dispose();
 }

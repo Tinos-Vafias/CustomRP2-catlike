@@ -22,6 +22,7 @@ public class CameraRenderer
 	{
 		CoreUtils.Destroy(material);
 		CameraDebugger.Cleanup();
+		LightingPass.Cleanup();
 	}
 
 	public void Render(
@@ -43,24 +44,9 @@ public class CameraRenderer
 		}
 		else
 		{
-			cameraSampler = ProfilingSampler.Get(camera.cameraType);
+			cameraSampler = GetDefaultProfileSampler(camera);
 			cameraSettings = defaultCameraSettings;
 		}
-
-#if UNITY_EDITOR
-#pragma warning disable 0618
-		if (cameraSettings.renderingLayerMask != 0)
-		{
-			// Migrate camera settings to new rendering layer mask.
-			cameraSettings.newRenderingLayerMask =
-				(uint)cameraSettings.renderingLayerMask;
-			cameraSettings.renderingLayerMask = 0;
-			UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
-				UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene()
-			);
-		}
-#pragma warning restore 0618
-#endif
 
 		bool useColorTexture, useDepthTexture;
 		if (camera.cameraType == CameraType.Reflection)
@@ -162,7 +148,8 @@ public class CameraRenderer
 				cameraSettings.newRenderingLayerMask, false,
 				textures, lightResources);
 
-			UnsupportedShadersPass.Record(renderGraph, camera, cullingResults);
+			UnsupportedShadersPass.Record(
+				renderGraph, camera, cullingResults, textures);
 
 			if (hasActivePostFX)
 			{
@@ -188,4 +175,15 @@ public class CameraRenderer
 		context.Submit();
 		CommandBufferPool.Release(renderGraphParameters.commandBuffer);
 	}
+
+#if (UNITY_EDITOR || DEVELOPMENT_BUILD)
+	static ProfilingSampler GetDefaultProfileSampler(Camera camera) =>
+		ProfilingSampler.Get(camera.cameraType);
+#else
+	static ProfilingSampler defaultReleaseBuildProfilingSampler =
+		new("Other Camera");
+
+	static ProfilingSampler GetDefaultProfileSampler(Camera camera) =>
+		defaultReleaseBuildProfilingSampler;
+#endif
 }

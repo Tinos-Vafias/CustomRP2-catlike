@@ -7,9 +7,6 @@ public class CameraSettings
 {
 	public bool copyColor = true, copyDepth = true;
 
-	[HideInInspector, Obsolete("Use newRenderingLayerMask instead.")]
-	public int renderingLayerMask = -1;
-
 	public RenderingLayerMask newRenderingLayerMask = -1;
 
 	public bool maskLights = false;

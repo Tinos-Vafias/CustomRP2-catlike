@@ -38,7 +38,7 @@ public class ColorLUTPass
 	TextureHandle colorLUT;
 
 	void ConfigureColorAdjustments(
-		CommandBuffer buffer, PostFXSettings settings)
+		UnsafeCommandBuffer buffer, PostFXSettings settings)
 	{
 		ColorAdjustmentsSettings colorAdjustments = settings.ColorAdjustments;
 		buffer.SetGlobalVector(colorAdjustmentsId, new Vector4(
@@ -50,7 +50,8 @@ public class ColorLUTPass
 			colorFilterId, colorAdjustments.colorFilter.linear);
 	}
 
-	void ConfigureWhiteBalance(CommandBuffer buffer, PostFXSettings settings)
+	void ConfigureWhiteBalance(
+		UnsafeCommandBuffer buffer, PostFXSettings settings)
 	{
 		WhiteBalanceSettings whiteBalance = settings.WhiteBalance;
 		buffer.SetGlobalVector(whiteBalanceId,
@@ -58,7 +59,8 @@ public class ColorLUTPass
 				whiteBalance.temperature, whiteBalance.tint));
 	}
 
-	void ConfigureSplitToning(CommandBuffer buffer, PostFXSettings settings)
+	void ConfigureSplitToning(
+		UnsafeCommandBuffer buffer, PostFXSettings settings)
 	{
 		SplitToningSettings splitToning = settings.SplitToning;
 		Color splitColor = splitToning.shadows;
@@ -67,7 +69,8 @@ public class ColorLUTPass
 		buffer.SetGlobalColor(splitToningHighlightsId, splitToning.highlights);
 	}
 
-	void ConfigureChannelMixer(CommandBuffer buffer, PostFXSettings settings)
+	void ConfigureChannelMixer(
+		UnsafeCommandBuffer buffer, PostFXSettings settings)
 	{
 		ChannelMixerSettings channelMixer = settings.ChannelMixer;
 		buffer.SetGlobalVector(channelMixerRedId, channelMixer.red);
@@ -76,7 +79,7 @@ public class ColorLUTPass
 	}
 
 	void ConfigureShadowsMidtonesHighlights(
-		CommandBuffer buffer, PostFXSettings settings)
+		UnsafeCommandBuffer buffer, PostFXSettings settings)
 	{
 		ShadowsMidtonesHighlightsSettings smh =
 			settings.ShadowsMidtonesHighlights;
@@ -90,10 +93,10 @@ public class ColorLUTPass
 			smh.highLightsEnd));
 	}
 
-	void Render(RenderGraphContext context)
+	void Render(UnsafeGraphContext context)
 	{
 		PostFXSettings settings = stack.Settings;
-		CommandBuffer buffer = context.cmd;
+		UnsafeCommandBuffer buffer = context.cmd;
 		ConfigureColorAdjustments(buffer, settings);
 		ConfigureWhiteBalance(buffer, settings);
 		ConfigureSplitToning(buffer, settings);
@@ -123,7 +126,7 @@ public class ColorLUTPass
 		PostFXStack stack,
 		int colorLUTResolution)
 	{
-		using RenderGraphBuilder builder = renderGraph.AddRenderPass(
+		using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
 			sampler.name, out ColorLUTPass pass, sampler);
 		pass.stack = stack;
 		pass.colorLUTResolution = colorLUTResolution;
@@ -135,7 +138,8 @@ public class ColorLUTPass
 			colorFormat = colorFormat,
 			name = "Color LUT"
 		};
-		pass.colorLUT = builder.WriteTexture(renderGraph.CreateTexture(desc));
+		pass.colorLUT = renderGraph.CreateTexture(desc);
+		builder.UseTexture(pass.colorLUT, AccessFlags.WriteAll);
 		builder.SetRenderFunc<ColorLUTPass>(
 			static (pass, context) => pass.Render(context));
 		return pass.colorLUT;
