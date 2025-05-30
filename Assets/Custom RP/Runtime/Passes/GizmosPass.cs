@@ -46,9 +46,9 @@ public class GizmosPass
 			pass.cameraTarget = renderGraph.ImportBackbuffer(
 				BuiltinRenderTextureType.CameraTarget);
 			builder.UseTexture(pass.cameraTarget, AccessFlags.WriteAll);
+			builder.AllowPassCulling(false);
 			builder.SetRenderFunc<GizmosPass>(
 				static (pass, context) => pass.Render(context));
-			builder.AllowPassCulling(false);
 		}
 #endif
 	}
