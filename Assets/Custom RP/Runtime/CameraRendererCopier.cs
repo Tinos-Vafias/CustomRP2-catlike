@@ -30,6 +30,20 @@ public readonly struct CameraRendererCopier
 	}
 
 	public readonly void Copy(
+		RasterCommandBuffer buffer,
+		TextureHandle from,
+		bool isDepth)
+	{
+		buffer.SetGlobalFloat(srcBlendID, 1f);
+		buffer.SetGlobalFloat(dstBlendID, 0f);
+		buffer.SetGlobalTexture(sourceTextureID, from);
+		buffer.SetViewport(camera.pixelRect);
+		buffer.DrawProcedural(
+			Matrix4x4.identity, material, isDepth ? 1 : 0,
+			MeshTopology.Triangles, 3);
+	}
+
+	public readonly void Copy(
 		UnsafeCommandBuffer buffer,
 		TextureHandle from,
 		TextureHandle to,

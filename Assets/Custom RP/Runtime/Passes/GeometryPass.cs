@@ -16,7 +16,7 @@ public class GeometryPass
 
 	RendererListHandle list;
 
-	void Render(UnsafeGraphContext context)
+	void Render(RasterGraphContext context)
 	{
 		context.cmd.DrawRendererList(list);
 	}
@@ -32,8 +32,9 @@ public class GeometryPass
 	{
 		ProfilingSampler sampler = opaque ? samplerOpaque : samplerTransparent;
 
-		using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
-			sampler.name, out GeometryPass pass, sampler);
+		using IRasterRenderGraphBuilder builder =
+			renderGraph.AddRasterRenderPass(
+				sampler.name, out GeometryPass pass, sampler);
 
 		pass.list = renderGraph.CreateRendererList(
 			new RendererListDesc(shaderTagIDs, cullingResults, camera)
@@ -55,8 +56,10 @@ public class GeometryPass
 			});
 		
 		builder.UseRendererList(pass.list);
-		builder.UseTexture(textures.colorAttachment, AccessFlags.ReadWrite);
-		builder.UseTexture(textures.depthAttachment, AccessFlags.ReadWrite);
+		builder.SetRenderAttachment(
+			textures.colorAttachment, 0, AccessFlags.ReadWrite);
+		builder.SetRenderAttachmentDepth(
+			textures.depthAttachment, AccessFlags.ReadWrite);
 
 		if (!opaque)
 		{

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] - 2025-09-30
+
+### Changed
+- Upgraded **Unity** to version 6000.1.12f1.
+- Upgraded **Burst** to version 1.8.23.
+- `SkyBoxPass`, `GeometryPass`, `UnsupportedShadersPass`, and `CopyAttachmentsPass` are now raster render passes.
+- `CopyAttachmentPass` uses separate passes for color and depth.
+
 ## [5.0.0] - 2025-05-30
 
 ### Changed

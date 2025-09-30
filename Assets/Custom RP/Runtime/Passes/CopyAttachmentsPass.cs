@@ -10,31 +10,16 @@ public class CopyAttachmentsPass
 		colorCopyID = Shader.PropertyToID("_CameraColorTexture"),
 		depthCopyID = Shader.PropertyToID("_CameraDepthTexture");
 
-	bool copyColor, copyDepth;
+	bool isDepth;
 
 	CameraRendererCopier copier;
 
-	TextureHandle colorAttachment, depthAttachment, colorCopy, depthCopy;
+	TextureHandle source;
 
-	void Render(UnsafeGraphContext context)
+
+	void Render(RasterGraphContext context)
 	{
-		UnsafeCommandBuffer buffer = context.cmd;
-		if (copyColor)
-		{
-			copier.Copy(buffer, colorAttachment, colorCopy, false);
-			buffer.SetGlobalTexture(colorCopyID, colorCopy);
-		}
-		if (copyDepth)
-		{
-			copier.Copy(buffer, depthAttachment, depthCopy, true);
-			buffer.SetGlobalTexture(depthCopyID, depthCopy);
-		}
-		buffer.SetRenderTarget(
-			colorAttachment,
-			RenderBufferLoadAction.Load, RenderBufferStoreAction.Store,
-			depthAttachment,
-			RenderBufferLoadAction.Load, RenderBufferStoreAction.Store
-		);
+		copier.Copy(context.cmd, source, isDepth);
 	}
 
 	public static void Record(
@@ -44,32 +29,50 @@ public class CopyAttachmentsPass
 		CameraRendererCopier copier,
 		in CameraRendererTextures textures)
 	{
-		if (copyColor || copyDepth)
+		if (copyColor)
 		{
-			using var builder = renderGraph.AddUnsafePass(
+			Record(renderGraph, false, copier, textures);
+		}
+		if (copyDepth)
+		{
+			Record(renderGraph, true, copier, textures);
+		}
+	}
+
+	static void Record(
+		RenderGraph renderGraph,
+		bool isDepth,
+		CameraRendererCopier copier,
+		in CameraRendererTextures textures)
+	{
+		using IRasterRenderGraphBuilder builder =
+			renderGraph.AddRasterRenderPass(
 				sampler.name, out CopyAttachmentsPass pass, sampler);
 
-			pass.copyColor = copyColor;
-			pass.copyDepth = copyDepth;
-			pass.copier = copier;
-			
-			pass.colorAttachment = textures.colorAttachment;
-			builder.UseTexture(pass.colorAttachment);
-			pass.depthAttachment = textures.depthAttachment;
-			builder.UseTexture(pass.depthAttachment);
-			if (copyColor)
-			{
-				pass.colorCopy = textures.colorCopy;
-				builder.UseTexture(pass.colorCopy, AccessFlags.WriteAll);
-			}
-			if (copyDepth)
-			{
-				pass.depthCopy = textures.depthCopy;
-				builder.UseTexture(pass.depthCopy, AccessFlags.WriteAll);
-			}
-			builder.AllowPassCulling(true);
-			builder.SetRenderFunc<CopyAttachmentsPass>(
-				static (pass, context) => pass.Render(context));
+		pass.isDepth = isDepth;
+		pass.copier = copier;
+		
+		TextureHandle target;
+		int targetId;
+		if (isDepth)
+		{
+			pass.source = textures.depthAttachment;
+			target = textures.depthCopy;
+			targetId = depthCopyID;
+			builder.SetRenderAttachmentDepth(target, AccessFlags.WriteAll);
 		}
+		else
+		{
+			pass.source = textures.colorAttachment;
+			target = textures.colorCopy;
+			targetId = colorCopyID;
+			builder.SetRenderAttachment(target, 0, AccessFlags.WriteAll);
+		}
+		builder.UseTexture(pass.source);
+		builder.SetGlobalTextureAfterPass(target, targetId);
+		builder.AllowGlobalStateModification(true);
+		builder.AllowPassCulling(true);
+		builder.SetRenderFunc<CopyAttachmentsPass>(
+			static (pass, context) => pass.Render(context));
 	}
 }

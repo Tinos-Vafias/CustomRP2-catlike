@@ -22,7 +22,7 @@ public class UnsupportedShadersPass
 
 	RendererListHandle list;
 
-	void Render(UnsafeGraphContext context)
+	void Render(RasterGraphContext context)
 	{
 		context.cmd.DrawRendererList(list);
 	}
@@ -36,8 +36,9 @@ public class UnsupportedShadersPass
 		in CameraRendererTextures textures)
 	{
 #if UNITY_EDITOR
-		using IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass(
-			sampler.name, out UnsupportedShadersPass pass, sampler);
+		using IRasterRenderGraphBuilder builder =
+			renderGraph.AddRasterRenderPass(
+				sampler.name, out UnsupportedShadersPass pass, sampler);
 
 		if (errorMaterial == null)
 		{
@@ -51,8 +52,10 @@ public class UnsupportedShadersPass
 				renderQueueRange = RenderQueueRange.all
 			});
 		builder.UseRendererList(pass.list);
-		builder.UseTexture(textures.colorAttachment, AccessFlags.ReadWrite);
-		builder.UseTexture(textures.depthAttachment, AccessFlags.ReadWrite);
+		builder.SetRenderAttachment(
+			textures.colorAttachment, 0, AccessFlags.ReadWrite);
+		builder.SetRenderAttachmentDepth(
+			textures.depthAttachment, AccessFlags.ReadWrite);
 
 		builder.SetRenderFunc<UnsupportedShadersPass>(
 			static (pass, context) => pass.Render(context));
